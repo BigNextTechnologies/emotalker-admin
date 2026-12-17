@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -185,6 +184,16 @@ export function DataTable<T>({
       </ul>
     </>
   );
+}
+
+/**
+ * Calls a header/cell renderer as a plain function. TanStack's flexRender mounts it as a
+ * component instead, so columns created inside a page component (new functions each render)
+ * would remount every cell on every render, dropping clicks and keyboard focus.
+ * Cell renderers must therefore not call hooks directly.
+ */
+function flexRender<C>(renderer: unknown, context: C): ReactNode {
+  return typeof renderer === 'function' ? (renderer as (c: C) => ReactNode)(context) : (renderer as ReactNode);
 }
 
 function FragmentRow({ children }: { children: ReactNode }) {
