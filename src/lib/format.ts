@@ -101,3 +101,11 @@ export function humanize(value: string | null | undefined): string {
   const s = value.replace(/[_.]+/g, ' ').trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** IST calendar-day boundaries as ISO strings with offset (APIs filter on UTC instants). */
+export function istDayStart(d: string): string {
+  return `${d}T00:00:00+05:30`;
+}
+export function istDayEnd(d: string): string {
+  return `${d}T23:59:59.999+05:30`;
+}

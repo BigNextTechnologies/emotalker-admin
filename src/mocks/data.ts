@@ -1,0 +1,226 @@
+/**
+ * Fake data for development (VITE_USE_MOCKS=true) and tests. Never bundled into production builds.
+ * Every value is invented. Shapes follow the generated API types.
+ */
+import type { Schemas } from '@/api/types';
+
+type Admin = Schemas['AdminPublic'] & { password: string };
+type UserDetail = Schemas['AdminAppUserDetail'];
+
+export const MOCK_PASSWORD = 'password123';
+
+const iso = (daysAgo: number, hour = 10) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  d.setUTCHours(hour, 15, 0, 0);
+  return d.toISOString();
+};
+
+function uuid(n: number, prefix = '0000'): string {
+  const hex = n.toString(16).padStart(12, '0');
+  return `${prefix.padEnd(8, '0')}-0000-4000-8000-${hex}`;
+}
+
+export function seedAdmins(): Admin[] {
+  return [
+    { id: uuid(1, 'a0'), email: 'super@emotalker.test', name: 'Asha Super', role: 'super_admin', is_active: true, last_login_at: iso(0), password: MOCK_PASSWORD },
+    { id: uuid(2, 'a0'), email: 'support@emotalker.test', name: 'Ravi Support', role: 'support', is_active: true, last_login_at: iso(2), password: MOCK_PASSWORD },
+    { id: uuid(3, 'a0'), email: 'finance@emotalker.test', name: 'Meera Finance', role: 'finance', is_active: true, last_login_at: iso(5), password: MOCK_PASSWORD },
+    { id: uuid(4, 'a0'), email: 'admin@emotalker.test', name: 'Kiran Admin', role: 'admin', is_active: true, last_login_at: null, password: MOCK_PASSWORD },
+    { id: uuid(5, 'a0'), email: 'old@emotalker.test', name: 'Former Staff', role: 'support', is_active: false, last_login_at: iso(90), password: MOCK_PASSWORD },
+  ];
+}
+
+const FIRST = ['Anjali', 'Rahul', 'Divya', 'Arjun', 'Lakshmi', 'Vikram', 'Sneha', 'Karthik', 'Priya', 'Nikhil', 'Fathima', 'Joseph'];
+const LAST = ['Nair', 'Reddy', 'Iyer', 'Sharma', 'Menon', 'Rao', 'Pillai', 'Das', 'Kumar', 'Shetty'];
+const LANGS = ['en', 'ml', 'kn', 'hi', 'ta', 'te'];
+
+export function seedUsers(count = 57): UserDetail[] {
+  return Array.from({ length: count }, (_, i) => {
+    const first = FIRST[i % FIRST.length]!;
+    const last = LAST[i % LAST.length]!;
+    const status = i % 17 === 3 ? 'blocked' : i % 13 === 5 ? 'inactive' : i % 29 === 7 ? 'deleted' : 'active';
+    const balance = i % 3 === 0 ? 0 : (i * 37) % 900;
+    const deleted = status === 'deleted';
+    const id = uuid(i + 1, 'b0');
+    return {
+      id,
+      name: deleted ? 'Deleted user' : `${first} ${last}`,
+      email: deleted ? `deleted+${id}@invalid.talkbee` : `${first.toLowerCase()}.${last.toLowerCase()}${i}@example.com`,
+      phone: deleted || i % 4 === 0 ? null : `+91 98${String(10000000 + i * 7919).slice(0, 8)}`,
+      status,
+      preferred_language: LANGS[i % LANGS.length]!,
+      created_at: iso(i % 20, 8 + (i % 10)),
+      has_wallet_balance: balance > 0,
+      username: deleted ? `deleted-${id}` : `${first.toLowerCase()}${i}`,
+      profile_picture: null,
+      date_of_birth: deleted ? null : `199${i % 10}-0${(i % 9) + 1}-1${i % 9}`,
+      gender: deleted ? null : i % 2 ? 'female' : 'male',
+      bio: deleted ? null : i % 5 === 0 ? 'Loves long chats about films and food.' : null,
+      wallet_balance_coins: balance,
+      call_count: (i * 3) % 41,
+      call_minutes: ((i * 17) % 300) + 0.5,
+      referral: { active_codes: deleted ? [] : [`ET${(1000 + i).toString(36).toUpperCase()}`], referred_by_user_id: i > 3 && i % 6 === 0 ? uuid(1, 'b0') : null, referred_users_count: i % 4 },
+      reports_against_user_count: i % 11 === 0 ? 2 : 0,
+      last_login_at: deleted ? null : iso(i % 9),
+    };
+  });
+}
+
+export function seedCalls(userId: string, n = 12): Schemas['AdminUserCallItem'][] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: uuid(i + 1, 'c0'),
+    call_type: i % 3 === 0 ? 'video' : 'audio',
+    status: i % 5 === 4 ? 'missed' : 'ended',
+    caller_id: userId,
+    host_id: uuid((i % 4) + 1, 'h0'),
+    duration_seconds: i % 5 === 4 ? 0 : 60 + i * 47,
+    coins_charged: i % 5 === 4 ? 0 : 10 + i * 4,
+    started_at: iso(i, 18),
+    connected_at: iso(i, 18),
+    ended_at: iso(i, 19),
+    created_at: iso(i, 18),
+    end_reason: i % 5 === 4 ? 'no_answer' : 'caller_hangup',
+  }));
+}
+
+export function seedTransactions(n = 9): Schemas['AdminUserTransactionItem'][] {
+  let bal = 500;
+  return Array.from({ length: n }, (_, i) => {
+    const credit = i % 3 === 0;
+    const amount = credit ? 200 : 25 + i * 3;
+    const before = bal;
+    bal = credit ? bal + amount : bal - amount;
+    return {
+      id: uuid(i + 1, 't0'),
+      wallet_id: uuid(1, 'w0'),
+      call_id: credit ? null : uuid(i + 1, 'c0'),
+      transaction_type: credit ? 'purchase' : 'call_charge',
+      amount_coins: credit ? amount : -amount,
+      balance_before: before,
+      balance_after: bal,
+      description: credit ? 'Coin pack purchase' : 'Call charge',
+      created_at: iso(i, 12),
+    };
+  });
+}
+
+export function seedAudit(admins: Admin[], users: UserDetail[]): Schemas['AuditEntry'][] {
+  const actions: [string, string][] = [['user.block', 'user'], ['user.update', 'user'], ['admin.update', 'admin'], ['user.list', 'user_search'], ['offers.settings.update', 'offer_settings']];
+  return Array.from({ length: 64 }, (_, i) => {
+    const [action, type] = actions[i % actions.length]!;
+    const target = type === 'user' ? users[i % users.length]!.id : type === 'admin' ? admins[1]!.id : type === 'offer_settings' ? '1' : null;
+    return {
+      id: uuid(i + 1, 'e0'),
+      admin_id: admins[i % 2 === 0 ? 0 : 1]!.id,
+      action,
+      target_type: type,
+      target_id: target,
+      before_json: action === 'user.list' ? null : action === 'admin.update' ? { role: 'support', is_active: true } : { status: 'active', name: 'Old name' },
+      after_json: action === 'user.list' ? { search: 'nair', page: 1 } : action === 'admin.update' ? { role: 'finance', is_active: true } : { status: 'blocked', name: 'Old name', reason: 'Spam calls' },
+      ip_address: `10.0.0.${(i % 20) + 1}`,
+      created_at: iso(Math.floor(i / 4), (i % 12) + 6),
+    };
+  });
+}
+
+export function seedOffers() {
+  const rules: Schemas['OfferRuleData'][] = ['low_balance', 'lapsed_caller', 'first_purchase', 'high_value'].map((k, i) => ({
+    rule_key: k,
+    is_enabled: i !== 3,
+    priority: 100 - i * 10,
+    bonus_percentage: String(10 + i * 5) + '.00',
+    discount_percentage: String(i * 5) + '.00',
+    max_bonus_coins: i === 2 ? null : 500,
+    validity_minutes: 1440,
+    cooldown_hours: 72,
+    eligible_package_ids: null,
+    thresholds: { min_balance_coins: 20 * (i + 1), inactive_days: 7 },
+    title_template: null,
+    description_template: null,
+    updated_at: iso(i + 1),
+  }));
+  const settings: Schemas['OfferSettingsData'] = {
+    is_enabled: true,
+    max_offers_per_user_per_day: 2,
+    max_active_offers_per_user: 1,
+    max_conversions_per_user_per_30_days: 4,
+    max_bonus_coins: 1500,
+    max_discount_percentage: '40.00',
+    min_final_price: '29.00',
+    min_calls_for_eligibility: 1,
+    generation_interval_minutes: 60,
+    last_generation_started_at: iso(0, 9),
+    last_generation_completed_at: iso(0, 9),
+  };
+  const campaigns: Schemas['PromotionalOfferData'][] = rules.map((r, i) => ({
+    id: uuid(i + 1, 'p0'),
+    title: `${r.rule_key.replace('_', ' ')} pack`,
+    description: 'Extra coins on the 500-coin pack',
+    offer_type: i % 2 ? 'discount' : 'bonus',
+    package_id: uuid(1, 'k0'),
+    original_price: '199.00',
+    discounted_price: i % 2 ? '149.00' : null,
+    bonus_coins: i % 2 ? 0 : 100,
+    discount_percentage: i % 2 ? '25.00' : '0.00',
+    target_rule: r.rule_key,
+    is_active: i !== 3,
+    created_at: iso(30),
+    updated_at: iso(2),
+  }));
+  const analytics: Schemas['OfferAnalyticsData'] = {
+    date_from: null,
+    date_to: null,
+    total_generated: 1240,
+    active: 87,
+    viewed: 980,
+    clicked: 412,
+    converted: 133,
+    expired: 640,
+    dismissed: 180,
+    cancelled: 12,
+    click_through_rate: 0.4204,
+    conversion_rate: 0.1357,
+    generated_conversion_rate: 0.1073,
+    promotional_coins_distributed: 13300,
+    revenue: 25867,
+    discount_given: 4210,
+    rules: rules.map((r, i) => ({
+      rule_key: r.rule_key,
+      generated: 500 - i * 110,
+      viewed: 400 - i * 90,
+      clicked: 170 - i * 40,
+      converted: 60 - i * 15,
+      expired: 200 - i * 40,
+      dismissed: 60 - i * 10,
+      click_through_rate: 0.42,
+      conversion_rate: 0.15,
+      revenue: 11000 - i * 3000,
+      promotional_coins: 6000 - i * 1500,
+    })),
+  };
+  return { rules, settings, campaigns, analytics };
+}
+
+export function seedReports(users: UserDetail[]): Schemas['AdminReportDetail'][] {
+  const reasons: Schemas['ReportReason'][] = ['harassment', 'spam', 'underage_user', 'fraud', 'abusive_language', 'fake_profile'];
+  const statuses: Schemas['ReportStatus'][] = ['pending', 'pending', 'under_review', 'resolved', 'dismissed'];
+  return Array.from({ length: 14 }, (_, i) => {
+    const a = users[i]!;
+    const b = users[i + 10]!;
+    return {
+      id: uuid(i + 1, 'r0'),
+      reporter: { id: a.id, name: a.name, profile_picture: null, is_active: true },
+      reported_user: { id: b.id, name: b.name, profile_picture: null, is_active: b.status === 'active' },
+      call_id: i % 2 ? uuid(i + 1, 'c0') : null,
+      reason: reasons[i % reasons.length]!,
+      status: statuses[i % statuses.length]!,
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: iso(i),
+      updated_at: iso(i),
+      description: 'They were rude on the call.',
+      admin_notes: null,
+    };
+  });
+}
