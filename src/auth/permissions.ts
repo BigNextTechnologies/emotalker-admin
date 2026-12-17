@@ -1,0 +1,110 @@
+/**
+ * Role → permission map.
+ *
+ * KEEP IN SYNC WITH BACKEND: app/core/admin_Permissions.py (ROLE_PERMISSIONS).
+ * /auth/me returns only `role`, so the panel mirrors the map to decide what to show.
+ * The server's 403 is still the source of truth. BACKEND_GAPS.md #4 proposes returning
+ * `permissions` from /auth/me so this file can go away.
+ */
+
+export const ROLES = ['super_admin', 'admin', 'support', 'finance'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Permissions the backend checks with require_permission(...). */
+export const BACKEND_PERMISSIONS = [
+  'admins.read',
+  'admins.create',
+  'admins.update',
+  'admins.reset_password',
+  'audit_logs.read',
+  'users.read',
+  'users.block',
+  'users.update',
+  'users.delete',
+  'wallets.read',
+  'wallets.adjust',
+  'offers.read',
+  'offers.manage',
+] as const;
+
+/**
+ * Panel-only grants for sections the backend does not guard with a permission yet.
+ * They only decide what the UI shows; the server still decides what succeeds.
+ * - payouts.view: the Payouts placeholder page (super_admin and finance, per the payout plan).
+ * - reports.view: Reports moderation, behind the `reports` flag. Mirrors the role suggestion in
+ *   BACKEND_GAPS.md #2/#3 until the backend adds reports.read / reports.moderate.
+ */
+export const UI_PERMISSIONS = ['payouts.view', 'reports.view'] as const;
+
+export type Permission = (typeof BACKEND_PERMISSIONS)[number] | (typeof UI_PERMISSIONS)[number];
+
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  super_admin: [
+    'admins.read',
+    'admins.create',
+    'admins.update',
+    'admins.reset_password',
+    'audit_logs.read',
+    'users.read',
+    'users.block',
+    'wallets.read',
+    'wallets.adjust',
+    'users.update',
+    'users.delete',
+    'offers.read',
+    'offers.manage',
+  ],
+  admin: [],
+  support: ['users.block'],
+  finance: ['wallets.adjust', 'offers.read'],
+};
+
+const UI_GRANTS: Record<Role, readonly Permission[]> = {
+  super_admin: ['payouts.view', 'reports.view'],
+  admin: [],
+  support: ['reports.view'],
+  finance: ['payouts.view'],
+};
+
+export function isRole(value: string | null | undefined): value is Role {
+  return (ROLES as readonly string[]).includes(value ?? '');
+}
+
+export function permissionsFor(role: string | null | undefined): Permission[] {
+  if (!isRole(role)) return [];
+  return [...ROLE_PERMISSIONS[role], ...UI_GRANTS[role]];
+}
+
+export function hasPermission(role: string | null | undefined, permission: Permission): boolean {
+  return permissionsFor(role).includes(permission);
+}
+
+export const ROLE_LABELS: Record<Role, string> = {
+  super_admin: 'Super admin',
+  admin: 'Admin',
+  support: 'Support',
+  finance: 'Finance',
+};
+
+export function roleLabel(role: string | null | undefined): string {
+  return isRole(role) ? ROLE_LABELS[role] : role || 'Unknown role';
+}
+
+/** Plain-words description for the My account page. */
+export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
+  'admins.read': 'See the list of admin accounts',
+  'admins.create': 'Create admin accounts',
+  'admins.update': 'Change admin roles and switch accounts on or off',
+  'admins.reset_password': "Reset another admin's password",
+  'audit_logs.read': 'Read the audit log of admin actions',
+  'users.read': 'Search app users and open their profiles, calls and transactions',
+  'users.block': 'Block and unblock app users',
+  'users.update': "Edit an app user's name, language and active status",
+  'users.delete': 'Delete and anonymise app users',
+  'wallets.read': 'See wallet balances (no dedicated page yet)',
+  'wallets.adjust': 'Adjust wallet balances (no endpoint yet)',
+  'offers.read': 'See offer analytics, settings, rules, campaigns and user offers',
+  'offers.manage': 'Change offer settings, rules and campaigns, and generate offers',
+  'payouts.view': 'See the host payouts section (coming soon)',
+  'reports.view': 'See report moderation (needs a backend update)',
+};

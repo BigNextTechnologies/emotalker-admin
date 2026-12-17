@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* shadcn variables mapped onto the EmoTalker palette (HSL of the hex tokens) */
+    --background: 276 51% 11%; /* night */
+    --foreground: 28 100% 95%; /* cream */
+    --card: 272 45% 17%; /* surface */
+    --card-foreground: 28 100% 95%;
+    --popover: 272 45% 17%;
+    --popover-foreground: 28 100% 95%;
+    --primary: 349 100% 65%; /* rose */
+    --primary-foreground: 0 0% 100%;
+    --muted: 279 50% 15%; /* deep */
+    --muted-foreground: 282 16% 60%; /* mute */
+    --border: 276 39% 26%; /* line */
+    --input: 276 39% 26%;
+    --ring: 39 100% 56%; /* marigold */
+    --destructive: 349 100% 65%;
+    --destructive-foreground: 0 0% 100%;
+    color-scheme: dark;
+  }
+  html { @apply bg-night text-cream antialiased; }
+  body { @apply bg-night font-sans text-[15px] leading-relaxed text-cream; min-height: 100vh; }
+  *, ::before, ::after { @apply border-line; }
+  :focus-visible { outline: 3px solid #FFB020; outline-offset: 3px; }
+  h1, h2, h3 { @apply font-display; }
+  ::selection { background: rgba(255, 77, 109, 0.35); }
+  input::placeholder, textarea::placeholder { @apply text-mute; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #47295E transparent; }
+}
