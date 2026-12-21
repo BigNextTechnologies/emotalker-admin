@@ -78,3 +78,8 @@ Plus a `payouts.read` / `payouts.manage` permission pair. The panel uses a UI-on
 - **Export filename**: `Content-Disposition` still says `talkbee-users.csv` (the panel names the download itself).
 - **Spec title**: the OpenAPI `info.title` still says "TalkBee Backend API".
 - **Request models with defaults**: `OfferRuleUpdate.clear_max_bonus_coins` / `clear_templates` have defaults, but the generated TypeScript marks them required (openapi-typescript treats defaulted fields as present). The panel always sends `false`; harmless.
+
+## 9. User detail and KYC (found 2026-12-21)
+
+- **`user_profiles` table was never created**: `app/models/user_profile.py` maps it, but no migration created it, so `GET /api/v1/admin/users/{id}` answers 500 for every user (and, without CORS headers, the panel shows "Connection problem"). Fix on branch `fix/create-user-profiles-table`; after deploy run `alembic upgrade head`.
+- **Admin KYC summary**: the panel's KYC card calls `GET /api/v1/admin/kyc/users/{user_id}` (latest PAN and UPI results, provider names, `has_pan_document`; requires `kyc_documents.read`, audited). It's on branch `feat/admin-kyc-summary`. Until it's deployed the card says the backend update is missing. The PAN PDF itself uses the existing `GET /api/v1/admin/kyc/users/{user_id}/pan-document`.

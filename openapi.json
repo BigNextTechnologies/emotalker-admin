@@ -400,7 +400,7 @@
                     "access_token": "<access_token>",
                     "refresh_token": "<refresh_token>",
                     "token_type": "bearer",
-                    "expires_in": 1800
+                    "expires_in": 900
                   }
                 }
               }
@@ -445,7 +445,7 @@
                     "access_token": "<access_token>",
                     "refresh_token": "<refresh_token>",
                     "token_type": "bearer",
-                    "expires_in": 1800
+                    "expires_in": 900
                   }
                 }
               }
@@ -6661,6 +6661,161 @@
         }
       }
     },
+    "/api/v1/admin/kyc/users/{user_id}": {
+      "get": {
+        "tags": [
+          "Admin KYC"
+        ],
+        "summary": "Get Host KYC Details",
+        "description": "The host's latest PAN and UPI verifications with the names the providers returned, the app's overall kyc_status (same rules as GET /api/v1/verification/kyc/status), and whether a DigiLocker PAN PDF is stored. A user who never started KYC gets kyc_status NOT_STARTED, not a 404. Every read is recorded in the admin audit log. Requires a Bearer access token and kyc_documents.read. Request body: none.",
+        "operationId": "get_kyc_summary_api_v1_admin_kyc_users__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "App user ID of the host.",
+              "title": "User Id"
+            },
+            "description": "App user ID of the host."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminKycResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required."
+          },
+          "403": {
+            "description": "Missing kyc_documents.read permission."
+          },
+          "503": {
+            "description": "Verification storage is unavailable."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/kyc/users/{user_id}/pan-document": {
+      "get": {
+        "tags": [
+          "Admin KYC"
+        ],
+        "summary": "Download Host PAN PDF",
+        "description": "The DigiLocker-issued PAN PDF from the host's most recent DigiLocker verification, as application/pdf. Only hosts who verified through DigiLocker have one. Every download is recorded in the admin audit log. Requires kyc_documents.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "download_pan_document_api_v1_admin_kyc_users__user_id__pan_document_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "App user ID of the host.",
+              "title": "User Id"
+            },
+            "description": "App user ID of the host."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PAN PDF.",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "401": {
+            "description": "Admin authentication required."
+          },
+          "403": {
+            "description": "Missing kyc_documents.read permission."
+          },
+          "404": {
+            "description": "No stored PAN PDF for this user."
+          },
+          "503": {
+            "description": "Document storage is unavailable."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/referrals/me": {
       "get": {
         "tags": [
@@ -8684,6 +8839,1053 @@
         }
       }
     },
+    "/api/v1/verification/pan": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Verify PAN",
+        "description": "Verify a PAN with Cashfree and compare the registered name with the customer's name. Requires consent=true. A VERIFIED result for the same PAN and name from the last KYC_RESULT_REUSE_DAYS days is returned without a new paid check (reused=true). INVALID and FAILED results are returned with HTTP 200 and the stored status.\n\nAuthentication: Bearer access token required.",
+        "operationId": "verify_pan_api_v1_verification_pan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanVerificationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A verification is already in progress, the PAN is linked to another account, or consent was denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, consent missing, or rejected by the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many verification requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The provider failed; the verification status is unknown. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification is not configured or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/verification/pan/digilocker": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Start DigiLocker PAN Verification",
+        "description": "Create a Cashfree DigiLocker session that asks the customer to share their PAN. Requires consent=true. Open authorization_url for the customer, then poll the status endpoint and fetch the document once consent is given.\n\nAuthentication: Bearer access token required.",
+        "operationId": "start_digilocker_api_v1_verification_pan_digilocker_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DigiLockerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigiLockerSessionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, consent missing, or rejected by the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many verification requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The provider failed; the verification status is unknown. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification is not configured or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/verification/pan/digilocker/{verification_id}/status": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Get DigiLocker Session Status",
+        "description": "Refresh a DigiLocker session from Cashfree. PENDING while the customer has not finished (provider_status AUTHENTICATED means the document can be fetched), EXPIRED when the link lapsed, CANCELLED when consent was denied. Only the owner can read it.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "digilocker_status_api_v1_verification_pan_digilocker__verification_id__status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,50}$",
+              "description": "DigiLocker verification ID returned when the session was created.",
+              "title": "Verification Id"
+            },
+            "description": "DigiLocker verification ID returned when the session was created."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigiLockerSessionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verification not found for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The provider failed; the verification status is unknown. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification is not configured or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/verification/pan/digilocker/{verification_id}/document": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Get DigiLocker PAN Result",
+        "description": "Fetch the PAN the customer shared through DigiLocker and complete the verification. Returns the masked PAN, PAN name and category only: no document files, date of birth or gender are returned, and date of birth and gender are not stored. When KYC_STORE_PAN_PDF is on, the DigiLocker-issued PAN PDF is kept encrypted for admin review; if it cannot be fetched the verification still completes. Status stays PENDING until the customer finishes.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "digilocker_document_api_v1_verification_pan_digilocker__verification_id__document_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,50}$",
+              "description": "DigiLocker verification ID returned when the session was created.",
+              "title": "Verification Id"
+            },
+            "description": "DigiLocker verification ID returned when the session was created."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigiLockerDocumentResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verification not found for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A verification is already in progress, the PAN is linked to another account, or consent was denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The DigiLocker session expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, consent missing, or rejected by the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The provider failed; the verification status is unknown. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification is not configured or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/verification/upi": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Verify UPI ID",
+        "description": "Verify a UPI ID with a Cashfree UPI penny drop and compare the bank account name with the customer's name. Requires consent=true; the consent time and purpose are sent to Cashfree. INVALID and ACCOUNT_BLOCKED are returned with HTTP 200. A VALID result for the same UPI ID and name from the last KYC_RESULT_REUSE_DAYS days is reused.\n\nAuthentication: Bearer access token required.",
+        "operationId": "verify_upi_api_v1_verification_upi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpiVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiVerificationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A verification is already in progress, the PAN is linked to another account, or consent was denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, consent missing, or rejected by the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many verification requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The provider failed; the verification status is unknown. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification is not configured or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/verification/upi/history": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "UPI Verification History",
+        "description": "List the authenticated host's UPI verifications, newest first, with optional status and date filters.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "upi_verification_history_api_v1_verification_upi_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number, starting at 1.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number, starting at 1."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page (1-100).",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Items per page (1-100)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "VALID",
+                    "INVALID",
+                    "ACCOUNT_BLOCKED",
+                    "FAILED",
+                    "EXPIRED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only return verifications with this status.",
+              "title": "Status"
+            },
+            "description": "Only return verifications with this status."
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only verifications created on or after this UTC date (YYYY-MM-DD).",
+              "title": "From Date"
+            },
+            "description": "Only verifications created on or after this UTC date (YYYY-MM-DD)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only verifications created on or before this UTC date (YYYY-MM-DD).",
+              "title": "To Date"
+            },
+            "description": "Only verifications created on or before this UTC date (YYYY-MM-DD)."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiHistoryResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/verification/upi/{verification_id}": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Get UPI Verification",
+        "description": "Return one stored UPI verification. Only the user who created it can read it.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_upi_verification_api_v1_verification_upi__verification_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,50}$",
+              "description": "UPI verification ID returned by POST /api/v1/verification/upi.",
+              "title": "Verification Id"
+            },
+            "description": "UPI verification ID returned by POST /api/v1/verification/upi."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiVerificationResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verification not found for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/verification/kyc/status": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "KYC Verification Status",
+        "description": "Summarize the latest PAN and UPI verifications. kyc_status is VERIFIED only when the PAN is VERIFIED, the UPI ID is VALID, both names match the customer's name, and the PAN name matches the bank account name. This is the app's own status, not a regulatory KYC decision.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "kyc_status_api_v1_verification_kyc_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KycStatusResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can verify PAN and UPI for payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/turn/credentials": {
+      "get": {
+        "tags": [
+          "TURN"
+        ],
+        "summary": "Get TURN Credentials",
+        "description": "Generate fresh, short-lived Cloudflare TURN credentials for WebRTC. Returns the iceServers array exactly as Cloudflare issued it (STUN entries have urls only; TURN entries add a temporary username and credential) and its ttl in seconds. Pass data.iceServers as RTCConfiguration.iceServers and request new credentials before ttl elapses. Responses are not cacheable; credentials are never stored.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_turn_credentials_api_v1_turn_credentials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnCredentialsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is inactive or suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many credential requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Cloudflare rejected the request or returned an unusable response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TURN is disabled, not configured, or Cloudflare is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -9974,6 +11176,257 @@
             "role": "support"
           }
         ]
+      },
+      "AdminKycData": {
+        "properties": {
+          "pan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminKycPanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminKycUpiSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pan_upi_name_match_result": {
+            "type": "string",
+            "enum": [
+              "EXACT_MATCH",
+              "MATCH",
+              "PARTIAL_MATCH",
+              "NO_MATCH",
+              "UNAVAILABLE"
+            ],
+            "title": "Pan Upi Name Match Result"
+          },
+          "kyc_status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "PENDING",
+              "NOT_VERIFIED",
+              "PARTIALLY_VERIFIED",
+              "VERIFIED"
+            ],
+            "title": "Kyc Status"
+          },
+          "has_pan_document": {
+            "type": "boolean",
+            "title": "Has Pan Document",
+            "description": "Whether a DigiLocker PAN PDF is stored and can be downloaded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pan_upi_name_match_result",
+          "kyc_status",
+          "has_pan_document"
+        ],
+        "title": "AdminKycData"
+      },
+      "AdminKycPanSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "INVALID",
+              "FAILED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "title": "Status"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": [
+              "DIRECT",
+              "DIGILOCKER"
+            ],
+            "title": "Verification Method"
+          },
+          "masked_pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masked Pan"
+          },
+          "name_match_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MATCH",
+                  "MATCH",
+                  "PARTIAL_MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Match Result"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "registered_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered Name",
+            "description": "Name on the PAN as the provider returned it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "verification_method"
+        ],
+        "title": "AdminKycPanSummary"
+      },
+      "AdminKycResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminKycData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AdminKycResponse",
+        "examples": [
+          {
+            "data": {
+              "has_pan_document": true,
+              "kyc_status": "VERIFIED",
+              "pan": {
+                "masked_pan": "XXXXXX234F",
+                "name_match_result": "EXACT_MATCH",
+                "registered_name": "JOHN SNOW",
+                "status": "VERIFIED",
+                "verification_method": "DIGILOCKER",
+                "verified_at": "2026-12-18T10:00:00Z"
+              },
+              "pan_upi_name_match_result": "EXACT_MATCH",
+              "upi": {
+                "name_at_bank": "JOHN SNOW",
+                "name_match_result": "MATCH",
+                "status": "VALID",
+                "verified_at": "2026-12-18T10:05:00Z",
+                "vpa": "john@okaxis"
+              }
+            },
+            "success": true
+          }
+        ]
+      },
+      "AdminKycUpiSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VALID",
+              "INVALID",
+              "ACCOUNT_BLOCKED",
+              "FAILED",
+              "EXPIRED"
+            ],
+            "title": "Status"
+          },
+          "vpa": {
+            "type": "string",
+            "title": "Vpa"
+          },
+          "name_match_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MATCH",
+                  "MATCH",
+                  "PARTIAL_MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Match Result"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "name_at_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name At Bank",
+            "description": "Account holder name the bank returned."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "vpa"
+        ],
+        "title": "AdminKycUpiSummary"
       },
       "AdminLogin": {
         "properties": {
@@ -12694,6 +14147,162 @@
           }
         ]
       },
+      "DigiLockerDocumentResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PanVerificationData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DigiLockerDocumentResponse",
+        "examples": [
+          {
+            "data": {
+              "category": "Individual",
+              "created_at": "2026-12-18T09:59:58Z",
+              "masked_pan": "XXXXXX234F",
+              "name_match": {
+                "customer_name": "John Snow",
+                "match_result": "EXACT_MATCH",
+                "match_score": 100,
+                "registered_name": "JOHN SNOW"
+              },
+              "provider_name_match": {},
+              "provider_status": "SUCCESS",
+              "reused": false,
+              "status": "VERIFIED",
+              "verification_id": "dgl_0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e",
+              "verification_method": "DIGILOCKER",
+              "verified_at": "2026-12-18T10:00:00Z"
+            },
+            "success": true
+          }
+        ]
+      },
+      "DigiLockerRequest": {
+        "properties": {
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "Must be true: the customer agreed to share their PAN from DigiLocker."
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name",
+            "description": "Optional. When given, it is matched against the name on the DigiLocker PAN."
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent"
+        ],
+        "title": "DigiLockerRequest",
+        "examples": [
+          {
+            "consent": true,
+            "customer_name": "John Snow"
+          }
+        ]
+      },
+      "DigiLockerSessionData": {
+        "properties": {
+          "verification_id": {
+            "type": "string",
+            "title": "Verification Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "INVALID",
+              "FAILED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "title": "Status"
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status"
+          },
+          "authorization_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verification_id",
+          "status",
+          "created_at"
+        ],
+        "title": "DigiLockerSessionData"
+      },
+      "DigiLockerSessionResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/DigiLockerSessionData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DigiLockerSessionResponse",
+        "examples": [
+          {
+            "data": {
+              "authorization_url": "https://verification-test.cashfree.com/dgl/h7562ci7us0",
+              "created_at": "2026-12-18T10:00:00Z",
+              "provider_status": "PENDING",
+              "status": "PENDING",
+              "verification_id": "dgl_0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e"
+            },
+            "success": true
+          }
+        ]
+      },
       "DirectionalHistoryItem": {
         "properties": {
           "call_id": {
@@ -13954,6 +15563,47 @@
           }
         ]
       },
+      "IceServer": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Urls",
+            "description": "STUN/TURN URLs exactly as issued by Cloudflare."
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username",
+            "description": "Temporary TURN username (TURN entries only)."
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential",
+            "description": "Temporary TURN password (TURN entries only)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "title": "IceServer"
+      },
       "IncomingCallItem": {
         "properties": {
           "call_id": {
@@ -14067,6 +15717,224 @@
             "success": true
           }
         ]
+      },
+      "KycPanSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "INVALID",
+              "FAILED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "title": "Status"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": [
+              "DIRECT",
+              "DIGILOCKER"
+            ],
+            "title": "Verification Method"
+          },
+          "masked_pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masked Pan"
+          },
+          "name_match_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MATCH",
+                  "MATCH",
+                  "PARTIAL_MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Match Result"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "verification_method"
+        ],
+        "title": "KycPanSummary"
+      },
+      "KycStatusData": {
+        "properties": {
+          "pan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KycPanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KycUpiSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pan_upi_name_match_result": {
+            "type": "string",
+            "enum": [
+              "EXACT_MATCH",
+              "MATCH",
+              "PARTIAL_MATCH",
+              "NO_MATCH",
+              "UNAVAILABLE"
+            ],
+            "title": "Pan Upi Name Match Result"
+          },
+          "kyc_status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "PENDING",
+              "NOT_VERIFIED",
+              "PARTIALLY_VERIFIED",
+              "VERIFIED"
+            ],
+            "title": "Kyc Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pan_upi_name_match_result",
+          "kyc_status"
+        ],
+        "title": "KycStatusData"
+      },
+      "KycStatusResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/KycStatusData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "KycStatusResponse",
+        "examples": [
+          {
+            "data": {
+              "kyc_status": "VERIFIED",
+              "pan": {
+                "masked_pan": "XXXXXX234F",
+                "name_match_result": "EXACT_MATCH",
+                "status": "VERIFIED",
+                "verification_method": "DIRECT",
+                "verified_at": "2026-12-18T10:00:00Z"
+              },
+              "pan_upi_name_match_result": "EXACT_MATCH",
+              "upi": {
+                "name_match_result": "MATCH",
+                "status": "VALID",
+                "verified_at": "2026-12-18T10:05:00Z",
+                "vpa": "john@okaxis"
+              }
+            },
+            "success": true
+          }
+        ]
+      },
+      "KycUpiSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VALID",
+              "INVALID",
+              "ACCOUNT_BLOCKED",
+              "FAILED",
+              "EXPIRED"
+            ],
+            "title": "Status"
+          },
+          "vpa": {
+            "type": "string",
+            "title": "Vpa"
+          },
+          "name_match_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MATCH",
+                  "MATCH",
+                  "PARTIAL_MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Match Result"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "vpa"
+        ],
+        "title": "KycUpiSummary"
       },
       "LanguageListResponse": {
         "properties": {
@@ -14218,6 +16086,63 @@
             "success": true
           }
         ]
+      },
+      "NameMatchData": {
+        "properties": {
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "registered_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered Name"
+          },
+          "match_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Score"
+          },
+          "match_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXACT_MATCH",
+                  "MATCH",
+                  "PARTIAL_MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Result"
+          }
+        },
+        "type": "object",
+        "title": "NameMatchData"
       },
       "OfferAnalyticsData": {
         "properties": {
@@ -15075,6 +17000,234 @@
         ],
         "title": "OfferUserPreviewData"
       },
+      "PaginationData": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PaginationData"
+      },
+      "PanVerificationData": {
+        "properties": {
+          "verification_id": {
+            "type": "string",
+            "title": "Verification Id"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": [
+              "DIRECT",
+              "DIGILOCKER"
+            ],
+            "title": "Verification Method"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "INVALID",
+              "FAILED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "title": "Status"
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status"
+          },
+          "masked_pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masked Pan"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "aadhaar_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aadhaar Linked"
+          },
+          "name_match": {
+            "$ref": "#/components/schemas/NameMatchData"
+          },
+          "provider_name_match": {
+            "$ref": "#/components/schemas/ProviderNameMatchData"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "reused": {
+            "type": "boolean",
+            "title": "Reused",
+            "default": false
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verification_id",
+          "verification_method",
+          "status",
+          "name_match",
+          "provider_name_match",
+          "created_at"
+        ],
+        "title": "PanVerificationData"
+      },
+      "PanVerificationRequest": {
+        "properties": {
+          "pan": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Pan",
+            "description": "PAN: five letters, four digits, one letter. Case and spaces are ignored."
+          },
+          "customer_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Customer Name",
+            "description": "Name as the customer says it appears on the PAN."
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "Must be true: the customer explicitly agreed to PAN verification."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pan",
+          "customer_name",
+          "consent"
+        ],
+        "title": "PanVerificationRequest",
+        "examples": [
+          {
+            "consent": true,
+            "customer_name": "John Snow",
+            "pan": "ABCDE1234F"
+          }
+        ]
+      },
+      "PanVerificationResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PanVerificationData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PanVerificationResponse",
+        "examples": [
+          {
+            "data": {
+              "aadhaar_linked": true,
+              "category": "Individual",
+              "created_at": "2026-12-18T09:59:58Z",
+              "masked_pan": "XXXXXX234F",
+              "name_match": {
+                "customer_name": "John Snow",
+                "match_result": "EXACT_MATCH",
+                "match_score": 100,
+                "registered_name": "JOHN SNOW"
+              },
+              "provider_name_match": {
+                "result": "DIRECT_MATCH",
+                "score": "100.00"
+              },
+              "provider_status": "VALID",
+              "reused": false,
+              "status": "VERIFIED",
+              "verification_id": "pan_4f9c1e0d2b6a4d6f9a3e1c2b7d8e9f01",
+              "verification_method": "DIRECT",
+              "verified_at": "2026-12-18T10:00:00Z"
+            },
+            "success": true
+          }
+        ]
+      },
       "PasswordReset": {
         "properties": {
           "password": {
@@ -15700,6 +17853,34 @@
             "is_active": false
           }
         ]
+      },
+      "ProviderNameMatchData": {
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "title": "ProviderNameMatchData"
       },
       "ReferralClaimResponse": {
         "properties": {
@@ -17149,6 +19330,93 @@
           }
         ]
       },
+      "TurnCredentialsData": {
+        "properties": {
+          "iceServers": {
+            "items": {
+              "$ref": "#/components/schemas/IceServer"
+            },
+            "type": "array",
+            "title": "Iceservers",
+            "description": "Pass as RTCConfiguration.iceServers."
+          },
+          "ttl": {
+            "type": "integer",
+            "title": "Ttl",
+            "description": "Seconds until the credentials expire."
+          }
+        },
+        "type": "object",
+        "required": [
+          "iceServers",
+          "ttl"
+        ],
+        "title": "TurnCredentialsData"
+      },
+      "TurnCredentialsResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true,
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/TurnCredentialsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "TurnCredentialsResponse",
+        "examples": [
+          {
+            "data": {
+              "iceServers": [
+                {
+                  "urls": [
+                    "stun:stun.cloudflare.com:3478",
+                    "stun:stun.cloudflare.com:443"
+                  ]
+                },
+                {
+                  "credential": "TEMPORARY_PASSWORD",
+                  "urls": [
+                    "turn:turn.cloudflare.com:3478?transport=udp",
+                    "turn:turn.cloudflare.com:3478?transport=tcp",
+                    "turns:turn.cloudflare.com:5349?transport=tcp",
+                    "turn:turn.cloudflare.com:443?transport=udp",
+                    "turn:turn.cloudflare.com:80?transport=tcp",
+                    "turns:turn.cloudflare.com:443?transport=tcp"
+                  ],
+                  "username": "TEMPORARY_USERNAME"
+                }
+              ],
+              "ttl": 86400
+            },
+            "success": true
+          }
+        ]
+      },
+      "TurnErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "TurnErrorResponse",
+        "examples": [
+          {
+            "detail": "Calling relay is temporarily unavailable. Please try again later."
+          }
+        ]
+      },
       "UpdateLanguageRequest": {
         "properties": {
           "preferred_language": {
@@ -17191,6 +19459,341 @@
               "en",
               "ml"
             ]
+          }
+        ]
+      },
+      "UpiHistoryData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UpiVerificationData"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "title": "UpiHistoryData"
+      },
+      "UpiHistoryResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/UpiHistoryData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "UpiHistoryResponse",
+        "examples": [
+          {
+            "data": {
+              "items": [
+                {
+                  "bank_branch": "Bengaluru Main",
+                  "bank_city": "Bengaluru",
+                  "bank_name": "Axis Bank",
+                  "bank_state": "Karnataka",
+                  "created_at": "2026-12-18T10:04:57Z",
+                  "ifsc": "UTIB0000001",
+                  "masked_bank_account": "XXXXXXXX1234",
+                  "name_at_bank": "JOHN SNOW",
+                  "name_match": {
+                    "customer_name": "John Snow",
+                    "match_result": "EXACT_MATCH",
+                    "match_score": 100,
+                    "registered_name": "JOHN SNOW"
+                  },
+                  "provider_name_match": {
+                    "result": "MATCH",
+                    "score": "100"
+                  },
+                  "provider_status": "VALID",
+                  "reused": false,
+                  "status": "VALID",
+                  "utr": "123456789012",
+                  "verification_id": "upi_9a8b7c6d5e4f30211f2e3d4c5b6a7980",
+                  "verified_at": "2026-12-18T10:05:00Z",
+                  "vpa": "john@okaxis"
+                }
+              ],
+              "pagination": {
+                "page": 1,
+                "page_size": 20,
+                "total": 1,
+                "total_pages": 1
+              }
+            },
+            "success": true
+          }
+        ]
+      },
+      "UpiVerificationData": {
+        "properties": {
+          "verification_id": {
+            "type": "string",
+            "title": "Verification Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VALID",
+              "INVALID",
+              "ACCOUNT_BLOCKED",
+              "FAILED",
+              "EXPIRED"
+            ],
+            "title": "Status"
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status"
+          },
+          "vpa": {
+            "type": "string",
+            "title": "Vpa"
+          },
+          "name_at_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name At Bank"
+          },
+          "name_match": {
+            "$ref": "#/components/schemas/NameMatchData"
+          },
+          "provider_name_match": {
+            "$ref": "#/components/schemas/ProviderNameMatchData"
+          },
+          "ifsc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ifsc"
+          },
+          "masked_bank_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masked Bank Account"
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name"
+          },
+          "bank_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Branch"
+          },
+          "bank_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank City"
+          },
+          "bank_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank State"
+          },
+          "utr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utr"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "reused": {
+            "type": "boolean",
+            "title": "Reused",
+            "default": false
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verification_id",
+          "status",
+          "vpa",
+          "name_match",
+          "provider_name_match",
+          "created_at"
+        ],
+        "title": "UpiVerificationData"
+      },
+      "UpiVerificationRequest": {
+        "properties": {
+          "vpa": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Vpa",
+            "description": "UPI ID (VPA), e.g. name@bank. Spaces are removed."
+          },
+          "customer_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Customer Name",
+            "description": "Account holder name as the customer gives it."
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "Must be true: the customer explicitly agreed to a UPI penny drop verification."
+          }
+        },
+        "type": "object",
+        "required": [
+          "vpa",
+          "customer_name",
+          "consent"
+        ],
+        "title": "UpiVerificationRequest",
+        "examples": [
+          {
+            "consent": true,
+            "customer_name": "John Snow",
+            "vpa": "john@okaxis"
+          }
+        ]
+      },
+      "UpiVerificationResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/UpiVerificationData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "UpiVerificationResponse",
+        "examples": [
+          {
+            "data": {
+              "bank_branch": "Bengaluru Main",
+              "bank_city": "Bengaluru",
+              "bank_name": "Axis Bank",
+              "bank_state": "Karnataka",
+              "created_at": "2026-12-18T10:04:57Z",
+              "ifsc": "UTIB0000001",
+              "masked_bank_account": "XXXXXXXX1234",
+              "name_at_bank": "JOHN SNOW",
+              "name_match": {
+                "customer_name": "John Snow",
+                "match_result": "EXACT_MATCH",
+                "match_score": 100,
+                "registered_name": "JOHN SNOW"
+              },
+              "provider_name_match": {
+                "result": "MATCH",
+                "score": "100"
+              },
+              "provider_status": "VALID",
+              "reused": false,
+              "status": "VALID",
+              "utr": "123456789012",
+              "verification_id": "upi_9a8b7c6d5e4f30211f2e3d4c5b6a7980",
+              "verified_at": "2026-12-18T10:05:00Z",
+              "vpa": "john@okaxis"
+            },
+            "success": true
           }
         ]
       },
@@ -17464,6 +20067,24 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerificationErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "VerificationErrorResponse",
+        "examples": [
+          {
+            "detail": "Verification could not be completed. Please try again later."
+          }
+        ]
       },
       "VerifyDeletionOTPData": {
         "properties": {
@@ -17970,6 +20591,10 @@
       "description": "Issue short-lived, room-scoped LiveKit participant tokens for accepted calls."
     },
     {
+      "name": "TURN",
+      "description": "Short-lived Cloudflare TURN credentials (iceServers) for WebRTC calls. Signed-in users only; never cached or stored."
+    },
+    {
       "name": "LiveKit Webhooks",
       "description": "Process signed LiveKit participant and room lifecycle notifications used to start and reconcile billing."
     },
@@ -17984,6 +20609,10 @@
     {
       "name": "Admin Offers",
       "description": "Personalized offer analytics, engine settings, rule configuration and campaigns. Requires admin offer permissions."
+    },
+    {
+      "name": "Admin KYC",
+      "description": "Host identity documents kept from DigiLocker PAN verification. Requires kyc_documents.read; every download is audited."
     },
     {
       "name": "Host Earnings",
@@ -18008,6 +20637,10 @@
     {
       "name": "Warnings",
       "description": "Retrieve warnings issued to the authenticated account."
+    },
+    {
+      "name": "Verification",
+      "description": "Hosts only: PAN verification (direct or DigiLocker) and UPI ID verification by penny drop for host payouts, verification history and the combined KYC status. Uses Cashfree Secure ID; every verification needs the host's explicit consent."
     },
     {
       "name": "Account Deletion",

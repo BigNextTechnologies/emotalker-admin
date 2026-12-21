@@ -1,4 +1,4 @@
-import { seedAdmins, seedAudit, seedCalls, seedOffers, seedReports, seedTransactions, seedUsers } from './data';
+import { seedAdmins, seedAudit, seedCalls, seedKyc, seedOffers, seedReports, seedTransactions, seedUsers } from './data';
 
 let counter = 0;
 
@@ -11,6 +11,7 @@ export function createMockDb() {
     users,
     audit: seedAudit(admins, users),
     reports: seedReports(users),
+    kyc: seedKyc(users),
     calls: (id: string) => seedCalls(id),
     transactions: () => seedTransactions(),
     ...offers,

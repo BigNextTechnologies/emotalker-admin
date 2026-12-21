@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp, signInAs } from '@/test/render';
@@ -108,5 +108,48 @@ describe('User actions', () => {
     await user.click(confirm);
     await waitFor(() => expect(router.state.location.pathname).toBe('/users'));
     expect(target.status).toBe('deleted');
+  });
+});
+
+describe('User KYC', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shows PAN and UPI details and opens the PAN card with one audited fetch', async () => {
+    signInAs('super_admin');
+    // jsdom has no blob URLs.
+    URL.createObjectURL ??= () => '';
+    URL.revokeObjectURL ??= () => {};
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pan-card');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let pdfFetches = 0;
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/pan-document')) pdfFetches += 1;
+    });
+
+    renderApp(`/users/${ACTIVE_USER}`);
+    const scope = within(await screen.findByRole('region', { name: 'KYC verification' }, { timeout: 3000 }));
+    await waitFor(() => expect(scope.getByText('DigiLocker')).toBeInTheDocument(), { timeout: 3000 });
+    expect(scope.getAllByText('Verified').length).toBeGreaterThanOrEqual(2); // overall + PAN step
+    expect(scope.getByText(/^XXXXXX/)).toBeInTheDocument();
+    expect(scope.getByText(/@okaxis$/)).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(scope.getByRole('button', { name: /view pan card/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByTitle('PAN card PDF')).toHaveAttribute('src', 'blob:pan-card');
+    expect(within(dialog).getByRole('link', { name: /download pdf/i })).toHaveAttribute('href', 'blob:pan-card');
+    expect(pdfFetches).toBe(1);
+    expect(db.audit[0]?.action).toBe('kyc.pan_document.download');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pan-card');
+  });
+
+  it('says so when the user has not started KYC', async () => {
+    signInAs('super_admin');
+    renderApp('/users/b0000000-0000-4000-8000-000000000001');
+    expect(await screen.findByText("This user hasn't started PAN or UPI verification.", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /view pan card/i })).not.toBeInTheDocument();
   });
 });

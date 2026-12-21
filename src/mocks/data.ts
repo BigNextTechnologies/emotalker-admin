@@ -224,3 +224,65 @@ export function seedReports(users: UserDetail[]): Schemas['AdminReportDetail'][]
     };
   });
 }
+
+type Kyc = Schemas['AdminKycData'];
+type NameMatch = Kyc['pan_upi_name_match_result'];
+
+/** KYC per user id, cycling through every overall status. Users at i % 5 === 1 have a stored PAN PDF. */
+export function seedKyc(users: UserDetail[]): Map<string, Kyc> {
+  const out = new Map<string, Kyc>();
+  users.forEach((u, i) => {
+    const name = (u.name ?? '').toUpperCase();
+    const pan = (status: 'VERIFIED' | 'PENDING' | 'INVALID', method: 'DIGILOCKER' | 'DIRECT', match: NameMatch | null) => ({
+      status,
+      verification_method: method,
+      masked_pan: status === 'PENDING' ? null : `XXXXXX${String(1000 + i).slice(-3)}${'ABCDEFGHJK'[i % 10]}`,
+      name_match_result: match,
+      verified_at: status === 'VERIFIED' ? iso(i % 7) : null,
+      registered_name: status === 'PENDING' ? null : name,
+    });
+    const upi = (status: 'VALID' | 'INVALID', bankName: string | null, match: NameMatch | null) => ({
+      status,
+      vpa: `${(u.username ?? 'user').replace(/\W/g, '')}@okaxis`,
+      name_match_result: match,
+      verified_at: status === 'VALID' ? iso(i % 7, 11) : null,
+      name_at_bank: bankName,
+    });
+    const k = i % 5;
+    if (u.status === 'deleted' || k === 0) {
+      out.set(u.id, { pan: null, upi: null, pan_upi_name_match_result: 'UNAVAILABLE', kyc_status: 'NOT_STARTED', has_pan_document: false });
+    } else if (k === 1) {
+      out.set(u.id, { pan: pan('VERIFIED', 'DIGILOCKER', 'EXACT_MATCH'), upi: upi('VALID', name, 'MATCH'), pan_upi_name_match_result: 'EXACT_MATCH', kyc_status: 'VERIFIED', has_pan_document: true });
+    } else if (k === 2) {
+      out.set(u.id, { pan: pan('VERIFIED', 'DIRECT', 'MATCH'), upi: null, pan_upi_name_match_result: 'UNAVAILABLE', kyc_status: 'PARTIALLY_VERIFIED', has_pan_document: false });
+    } else if (k === 3) {
+      out.set(u.id, { pan: pan('PENDING', 'DIGILOCKER', null), upi: null, pan_upi_name_match_result: 'UNAVAILABLE', kyc_status: 'PENDING', has_pan_document: false });
+    } else {
+      out.set(u.id, { pan: pan('INVALID', 'DIRECT', 'NO_MATCH'), upi: upi('INVALID', null, null), pan_upi_name_match_result: 'UNAVAILABLE', kyc_status: 'NOT_VERIFIED', has_pan_document: false });
+    }
+  });
+  return out;
+}
+
+/** A tiny valid one-page PDF so the PAN viewer has something to render. */
+export function mockPanPdf(name: string): Uint8Array {
+  const text = `INCOME TAX DEPARTMENT - SAMPLE PAN - ${name.replace(/[()\\]/g, '')}`;
+  const stream = `BT /F1 14 Tf 40 120 Td (${text}) Tj ET`;
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 250] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objs.forEach((o, n) => {
+    offsets.push(body.length);
+    body += `${n + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  body += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(body);
+}

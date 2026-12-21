@@ -19,6 +19,7 @@ import { languageLabel } from '@/lib/language';
 import { cn, initials, UUID_RE } from '@/lib/utils';
 import { UserActions } from './UserActions';
 import { UserCallsTab, UserReportsTab, UserTransactionsTab } from './UserActivity';
+import { UserKycCard } from './UserKycCard';
 import { UserOffersCard } from './UserOffersCard';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -202,6 +203,12 @@ export function UserDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {can('kyc_documents.read') && (
+        <div className="mb-4">
+          <UserKycCard userId={user.id} />
+        </div>
+      )}
 
       {(can('offers.read') || can('offers.manage')) && (
         <div className="mb-4">

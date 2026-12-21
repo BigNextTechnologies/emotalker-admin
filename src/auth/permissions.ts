@@ -25,6 +25,7 @@ export const BACKEND_PERMISSIONS = [
   'wallets.adjust',
   'offers.read',
   'offers.manage',
+  'kyc_documents.read',
 ] as const;
 
 /**
@@ -53,6 +54,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'users.delete',
     'offers.read',
     'offers.manage',
+    'kyc_documents.read',
   ],
   admin: [],
   support: ['users.block'],
@@ -105,6 +107,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'wallets.adjust': 'Adjust wallet balances (no endpoint yet)',
   'offers.read': 'See offer analytics, settings, rules, campaigns and user offers',
   'offers.manage': 'Change offer settings, rules and campaigns, and generate offers',
+  'kyc_documents.read': "See a host's KYC verification details and view their PAN card",
   'payouts.view': 'See the host payouts section (coming soon)',
   'reports.view': 'See report moderation (needs a backend update)',
 };

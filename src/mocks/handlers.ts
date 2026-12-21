@@ -1,6 +1,7 @@
 import { http, HttpResponse, type DefaultBodyType, type StrictRequest } from 'msw';
 import { hasPermission, type Permission } from '@/auth/permissions';
 import type { MockDb } from './db';
+import { mockPanPdf } from './data';
 
 const A = '*/api/v1/admin';
 
@@ -238,6 +239,23 @@ export function createHandlers(db: MockDb) {
       Object.assign(u, { status: 'deleted', name: 'Deleted user', email: `deleted+${u.id}@invalid.talkbee`, phone: null });
       audit(r.admin.id, 'user.delete', 'user', u.id, { status: 'active' }, { status: 'deleted' });
       return HttpResponse.json({ success: true, message: 'User anonymised; financial and call records retained.' });
+    }),
+
+    // ---- KYC
+    http.get(`${A}/kyc/users/:id/pan-document`, ({ request, params }) => {
+      const r = auth(request, 'kyc_documents.read');
+      if (r.error) return r.error;
+      const u = findUser(params.id);
+      if (!u || !db.kyc.get(u.id)?.has_pan_document) return detail(404, 'Not found');
+      audit(r.admin.id, 'kyc.pan_document.download', 'pan_verification', u.id, null, { user_id: u.id });
+      return new HttpResponse(mockPanPdf(u.name ?? ''), { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' } });
+    }),
+    http.get(`${A}/kyc/users/:id`, ({ request, params }) => {
+      const r = auth(request, 'kyc_documents.read');
+      if (r.error) return r.error;
+      const data = db.kyc.get(String(params.id)) ?? { pan: null, upi: null, pan_upi_name_match_result: 'UNAVAILABLE', kyc_status: 'NOT_STARTED', has_pan_document: false };
+      audit(r.admin.id, 'kyc.summary.read', 'user', String(params.id), null, { kyc_status: data.kyc_status });
+      return HttpResponse.json({ success: true, data });
     }),
 
     // ---- offers
