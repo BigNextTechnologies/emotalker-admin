@@ -1,4 +1,4 @@
-import { ClipboardList, Flag, Gift, LayoutDashboard, ShieldCheck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ClipboardList, Flag, Gift, LayoutDashboard, ShieldCheck, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react';
 import type { Permission } from '@/auth/permissions';
 import { features } from '@/config/features';
 
@@ -16,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/reports', label: 'Reports', icon: Flag, anyOf: ['reports.view'], hidden: !features.reports },
   { to: '/offers', label: 'Offers', icon: Gift, anyOf: ['offers.read', 'offers.manage'] },
   { to: '/payouts', label: 'Host payouts', icon: Wallet, anyOf: ['payouts.read'] },
+  { to: '/referrals', label: 'Referrals', icon: UserPlus, anyOf: ['referrals.read'] },
   { to: '/admins', label: 'Admins', icon: ShieldCheck, anyOf: ['admins.read'] },
   { to: '/audit-logs', label: 'Audit logs', icon: ClipboardList, anyOf: ['audit_logs.read'] },
 ];
