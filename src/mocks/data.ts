@@ -286,3 +286,95 @@ export function mockPanPdf(name: string): Uint8Array {
   body += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(body);
 }
+
+type Payout = Schemas['AdminPayoutData'];
+export interface MockEarning {
+  id: string;
+  call_id: string;
+  billing_interval: number;
+  coins_earned: number;
+  amount_paise: number;
+  reversed: boolean;
+  available_at: string;
+  created_at: string;
+}
+export interface MockHost {
+  host_id: string;
+  user_id: string;
+  display_name: string | null;
+  earnings: MockEarning[];
+}
+
+const inr = (paise: number) => (paise / 100).toFixed(2);
+const at = (daysAgo: number, hour = 10) => iso(daysAgo, hour);
+
+/** Hosts are the users at i % 5 === 1 or 2 (KYC verified / partially verified), skipping deleted ones. */
+export function seedHosts(users: UserDetail[]): MockHost[] {
+  return users
+    .map((u, i) => ({ u, i }))
+    .filter(({ u, i }) => u.status !== 'deleted' && (i % 5 === 1 || i % 5 === 2))
+    .map(({ u, i }) => {
+      const earnings: MockEarning[] = Array.from({ length: 6 + (i % 7) * 3 }, (_, n) => {
+        const daysAgo = n * 2 + (i % 3);
+        const created = new Date(at(daysAgo, 9 + (n % 8)));
+        const available = new Date(created.getTime() + 7 * 86_400_000);
+        return {
+          id: uuid(i * 100 + n + 1, 'e0'),
+          call_id: uuid(i * 100 + Math.floor(n / 3) + 1, 'c0'),
+          billing_interval: n % 3,
+          coins_earned: 5 + (n % 2) * 5,
+          amount_paise: (5 + (n % 2) * 5) * 100 * (8 + (i % 5)),
+          reversed: n === 4 && i % 2 === 0,
+          available_at: available.toISOString(),
+          created_at: created.toISOString(),
+        };
+      });
+      return { host_id: uuid(i + 1, 'h0'), user_id: u.id, display_name: u.username, earnings };
+    });
+}
+
+export function seedPayouts(hosts: MockHost[], users: UserDetail[]): Payout[] {
+  const out: Payout[] = [];
+  const statuses: Payout['status'][] = ['PENDING_APPROVAL', 'PAID', 'PROCESSING', 'REJECTED', 'FAILED', 'PAID', 'CANCELLED'];
+  hosts.forEach((h, k) => {
+    const user = users.find((u) => u.id === h.user_id)!;
+    const vpa = `${(h.display_name ?? 'host').replace(/\W/g, '')}@okaxis`;
+    const count = k % 3 === 0 ? 2 : 1;
+    for (let j = 0; j < count; j++) {
+      const status = statuses[(k + j * 3) % statuses.length]!;
+      // Never two open payouts for one host, like the backend.
+      if (j > 0 && (status === 'PENDING_APPROVAL' || status === 'PROCESSING')) continue;
+      const amount = 50000 + ((k * 7919) % 40) * 1000;
+      const created = at(j * 9 + (k % 4), 12);
+      const reviewed = status === 'PENDING_APPROVAL' || status === 'CANCELLED' ? null : at(j * 9 + (k % 4), 15);
+      out.push({
+        id: uuid(k * 10 + j + 1, 'p0'),
+        status,
+        amount_paise: amount,
+        amount_inr: inr(amount),
+        currency: 'INR',
+        destination_vpa: `${vpa.slice(0, 2)}***@okaxis`,
+        utr: status === 'PAID' ? `UTR${400000 + k * 13 + j}` : null,
+        failure_reason: status === 'FAILED' ? 'INVALID_BENE_VPA' : null,
+        rejection_reason: status === 'REJECTED' ? 'UPI name does not match the PAN.' : null,
+        created_at: created,
+        reviewed_at: reviewed,
+        processing_started_at: status === 'PAID' || status === 'PROCESSING' || status === 'FAILED' ? reviewed : null,
+        completed_at: status === 'PAID' || status === 'FAILED' ? reviewed : null,
+        updated_at: reviewed ?? created,
+        host_id: h.host_id,
+        user_id: h.user_id,
+        transfer_id: `hp${uuid(k * 10 + j + 1, 'p0').replace(/-/g, '').slice(0, 30)}`,
+        cf_transfer_id: reviewed && status !== 'REJECTED' ? String(9870000 + k * 10 + j) : null,
+        provider_status: status === 'PAID' ? 'SUCCESS' : status === 'PROCESSING' ? 'PENDING' : status === 'FAILED' ? 'FAILED' : null,
+        provider_status_code: status === 'PAID' ? 'COMPLETED' : status === 'PROCESSING' ? 'SENT_TO_BANK' : status === 'FAILED' ? 'INVALID_BENE_VPA' : null,
+        environment: 'sandbox',
+        vpa,
+        beneficiary_name: (user.name ?? 'Host').toUpperCase(),
+        reviewed_by_admin_id: reviewed ? uuid(3, 'a0') : null,
+        last_checked_at: status === 'PROCESSING' ? reviewed : null,
+      });
+    }
+  });
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}

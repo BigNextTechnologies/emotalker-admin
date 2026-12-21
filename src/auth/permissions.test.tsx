@@ -10,6 +10,9 @@ describe('permission map', () => {
     expect(hasPermission('support', 'users.read')).toBe(false);
     expect(hasPermission('finance', 'offers.read')).toBe(true);
     expect(hasPermission('finance', 'offers.manage')).toBe(false);
+    expect(hasPermission('finance', 'payouts.manage')).toBe(true);
+    expect(hasPermission('super_admin', 'payouts.read')).toBe(true);
+    expect(hasPermission('support', 'payouts.read')).toBe(false);
     expect(permissionsFor('admin')).toEqual([]);
     expect(permissionsFor('nonsense')).toEqual([]);
   });

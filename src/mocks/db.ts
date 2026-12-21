@@ -1,4 +1,4 @@
-import { seedAdmins, seedAudit, seedCalls, seedKyc, seedOffers, seedReports, seedTransactions, seedUsers } from './data';
+import { seedAdmins, seedAudit, seedCalls, seedHosts, seedKyc, seedOffers, seedPayouts, seedReports, seedTransactions, seedUsers } from './data';
 
 let counter = 0;
 
@@ -6,12 +6,15 @@ export function createMockDb() {
   const admins = seedAdmins();
   const users = seedUsers();
   const offers = seedOffers();
+  const hosts = seedHosts(users);
   return {
     admins,
     users,
     audit: seedAudit(admins, users),
     reports: seedReports(users),
     kyc: seedKyc(users),
+    hosts,
+    payouts: seedPayouts(hosts, users),
     calls: (id: string) => seedCalls(id),
     transactions: () => seedTransactions(),
     ...offers,

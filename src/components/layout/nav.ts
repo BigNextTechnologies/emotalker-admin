@@ -15,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/users', label: 'Users', icon: Users, anyOf: ['users.read'] },
   { to: '/reports', label: 'Reports', icon: Flag, anyOf: ['reports.view'], hidden: !features.reports },
   { to: '/offers', label: 'Offers', icon: Gift, anyOf: ['offers.read', 'offers.manage'] },
-  { to: '/payouts', label: 'Host payouts', icon: Wallet, anyOf: ['payouts.view'] },
+  { to: '/payouts', label: 'Host payouts', icon: Wallet, anyOf: ['payouts.read'] },
   { to: '/admins', label: 'Admins', icon: ShieldCheck, anyOf: ['admins.read'] },
   { to: '/audit-logs', label: 'Audit logs', icon: ClipboardList, anyOf: ['audit_logs.read'] },
 ];

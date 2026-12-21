@@ -47,7 +47,6 @@ Vite bakes these into the bundle **at build time**.
 | `VITE_ENV_LABEL` | `STAGING` / `PRODUCTION` | Badge in the top bar and on sign-in. STAGING shows lilac, PRODUCTION rose. |
 | `VITE_USE_MOCKS` | `false` | Dev only: use the fake API. |
 | `VITE_FEATURE_REPORTS` | `false` | Show Reports moderation. Leave off until [backend gap #2](BACKEND_GAPS.md#2-reports-moderation-uses-app-user-auth) is fixed. |
-| `VITE_FEATURE_PAYOUTS` | `false` | Enable the payout API stubs. The Payouts "Coming soon" page shows either way. |
 
 ## Scripts
 
@@ -73,7 +72,7 @@ src/
   lib/          formatting (IST, ₹, coins), URL state, form helpers
 ```
 
-- **Types come from the spec.** Every request and response type is `Schemas['…']` or `QueryOf<path, method>` from the generated file. Don't hand-write one the spec already defines. The only hand-written API types are the planned payout endpoints in `src/api/payouts.ts`.
+- **Types come from the spec.** Every request and response type is `Schemas['…']` or `QueryOf<path, method>` from the generated file. Don't hand-write one the spec already defines.
 - **One HTTP wrapper**, `apiFetch`. It adds the bearer token and `Accept-Language`, parses JSON, and throws `ApiError` (`status`, `message`, `fieldErrors` for 422s, `retryAfterSeconds`). `apiEnvelope` unwraps `{success, message, data}`. The offers routes return bare objects, so they use `apiFetch` directly.
 - **Server state** lives in TanStack Query. Mutations invalidate by key prefix (`['users']`, `['admins']`, `['offers']`, `['reports']`).
 - **Filters live in the URL** (`useUrlState`), so any view can be shared as a link.
@@ -103,7 +102,7 @@ Tokens and personal data are never written to the console (ESLint blocks `consol
 - `useCan('users.block')` returns a boolean, and `<Can permission="users.block">…</Can>` renders its children only when allowed.
 - Pages are wrapped in `<RequirePermission anyOf={[…]}>`, which shows "You don't have access to this" instead of a blank page.
 - A role with no readable section sees "Your role has no pages yet. Ask a super admin."
-- `UI_PERMISSIONS` holds panel-only grants for sections the backend doesn't guard with a permission yet (`payouts.view`, `reports.view`).
+- `UI_PERMISSIONS` holds panel-only grants for sections the backend doesn't guard with a permission yet (`reports.view`).
 
 ### Adding a permission
 
@@ -138,7 +137,7 @@ The repo has a two-stage `Dockerfile`: Node builds the bundle, and nginx serves 
 2. **Build variables** (baked into the bundle):
    - `VITE_API_BASE_URL=https://api.emotalker.com`
    - `VITE_ENV_LABEL=PRODUCTION` (or `STAGING`)
-   - `VITE_FEATURE_REPORTS=false`, `VITE_FEATURE_PAYOUTS=false`
+   - `VITE_FEATURE_REPORTS=false`
 3. **Runtime environment variable:** `API_ORIGIN=https://api.emotalker.com`. It goes into the CSP `connect-src`; if it's wrong, the browser blocks API calls.
 4. Domain: e.g. `admin.emotalker.com`. **Add that origin to the backend's CORS first** ([gap #1](BACKEND_GAPS.md#1-cors-blocks-the-panels-origin-blocks-launch)), or sign-in fails in the browser.
 5. Health check path: `/healthz`.
@@ -147,4 +146,4 @@ The site is `noindex,nofollow` (meta tag, `X-Robots-Tag` header and a `robots.tx
 
 ## Backend gaps
 
-See [BACKEND_GAPS.md](BACKEND_GAPS.md). In short: CORS must allow the panel's origin and `DELETE`; Reports need admin-panel auth; the role map leaves support and admin with nothing to open; `/auth/me` should return permissions; there are no wallet or payout endpoints; and audit logs aren't paginated.
+See [BACKEND_GAPS.md](BACKEND_GAPS.md). In short: CORS must allow the panel's origin and `DELETE`; Reports need admin-panel auth; the role map leaves support and admin with nothing to open; `/auth/me` should return permissions; there are no wallet endpoints; and audit logs aren't paginated.

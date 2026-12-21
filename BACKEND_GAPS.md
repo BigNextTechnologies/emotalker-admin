@@ -58,16 +58,14 @@ The permissions exist, but there is no admin endpoint to read a wallet ledger be
 
 Related: list and detail **reads** are audited too (`user.list`, `user.detail.read`, `user.calls.read`, `user.transactions.read`). The Overview page's four KPI tiles each call `GET /users?limit=1`, so every Overview load writes four `user.list` rows. Consider a `GET /admin/stats` endpoint (counts only, not audited), or skipping the audit row when only counts are asked for.
 
-## 7. Host payout admin endpoints
+## 7. Host payouts and earnings
 
-Nothing exists yet. The panel has typed stubs in `src/api/payouts.ts` (behind `VITE_FEATURE_PAYOUTS`) for:
-- `GET /api/v1/admin/payouts/flagged-hosts`
-- `POST /api/v1/admin/payouts/hosts/{host_id}/withhold` `{reason}`
-- `POST /api/v1/admin/payouts/hosts/{host_id}/release` `{reason}`
-- `GET /api/v1/admin/payouts?status&page&limit` → gross / TDS / net in ₹
-- `POST /api/v1/admin/payouts/runs` `{period_start, period_end}`
+Built. The panel's Host payouts page uses the backend's `/api/v1/admin/payouts` (review queue, approve, reject, refresh) and `/api/v1/admin/host-earnings` (balances per host, one host's overview, earnings ledger) with `payouts.read` / `payouts.manage` (super_admin, finance).
 
-Plus a `payouts.read` / `payouts.manage` permission pair. The panel uses a UI-only `payouts.view` (super_admin, finance) until then.
+- **Host earnings endpoints** are on backend branch `feat/admin-host-earnings` (based on `develop`). Until they're deployed, the Host earnings tab and the user page's earnings card show an error; the payout review queue works without them.
+- **Duplicate migration revision on `main`**: `20261221_0001` exists twice (`create_user_profiles` and `host_payouts`), so `alembic upgrade head` fails on `main`. Fixed on `develop` by `fix/payout-migration-revision` (#102); `main` needs that before the next deploy.
+- **Not in the backend's design**, so not in the panel: withholding a host's earnings, flagged hosts, scheduled payout runs and TDS. Hosts request payouts themselves and an admin approves each one.
+- **Payout list has no host name**: rows show the beneficiary name and UPI ID. A `host_name` / `email` on `AdminPayoutData` would help search.
 
 ## 8. Smaller items found while building
 

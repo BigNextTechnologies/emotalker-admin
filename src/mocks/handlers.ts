@@ -75,6 +75,38 @@ export function createHandlers(db: MockDb) {
     return items;
   }
   const findUser = (id: string | readonly string[] | undefined) => db.users.find((u) => u.id === id);
+  const money = (paise: number) => ({ paise, inr: (paise / 100).toFixed(2) });
+  function pageOf<T>(items: T[], page: number, size: number) {
+    return {
+      success: true,
+      data: items.slice((page - 1) * size, page * size),
+      pagination: { page, page_size: size, total: items.length, total_pages: Math.ceil(items.length / size) },
+    };
+  }
+  /** Same balance rules as the backend's earnings_balance. */
+  function hostRow(h: MockDb['hosts'][number]) {
+    const user = findUser(h.user_id)!;
+    const now = Date.now();
+    const counted = h.earnings.filter((e) => !e.reversed);
+    const earned = counted.reduce((t, e) => t + e.amount_paise, 0);
+    const matured = counted.filter((e) => Date.parse(e.available_at) <= now).reduce((t, e) => t + e.amount_paise, 0);
+    const mine = db.payouts.filter((x) => x.host_id === h.host_id);
+    const paid = mine.filter((x) => x.status === 'PAID').reduce((t, x) => t + x.amount_paise, 0);
+    const open = mine.filter((x) => x.status === 'PENDING_APPROVAL' || x.status === 'PROCESSING').reduce((t, x) => t + x.amount_paise, 0);
+    return {
+      host_id: h.host_id,
+      user_id: h.user_id,
+      display_name: h.display_name,
+      name: user.name,
+      email: user.email,
+      total_earned: money(earned),
+      on_hold: money(earned - matured),
+      available: money(Math.max(0, matured - paid - open)),
+      in_payout: money(open),
+      withdrawn: money(paid),
+      last_earned_at: h.earnings.reduce<string | null>((m, e) => (m && m > e.created_at ? m : e.created_at), null),
+    };
+  }
 
   return [
     // ---- auth
@@ -385,8 +417,129 @@ export function createHandlers(db: MockDb) {
       return HttpResponse.json({ success: true, message: 'ok', data: [], pagination: { page: 1, limit: 20, total_count: 0, total_pages: 0 } });
     }),
 
-    // ---- payouts (planned endpoints; mocks only)
-    http.get(`${A}/payouts/flagged-hosts`, ({ request }) => auth(request, 'payouts.view').error ?? HttpResponse.json([])),
-    http.get(`${A}/payouts`, ({ request }) => auth(request, 'payouts.view').error ?? HttpResponse.json({ items: [], page: 1, limit: 20, total: 0 })),
+    // ---- payouts and host earnings
+    http.get(`${A}/payouts`, ({ request }) => {
+      const r = auth(request, 'payouts.read');
+      if (r.error) return r.error;
+      const p = new URL(request.url).searchParams;
+      let items = db.payouts;
+      const status = p.get('status');
+      if (status) items = items.filter((x) => x.status === status);
+      const hostId = p.get('host_id');
+      if (hostId) items = items.filter((x) => x.host_id === hostId);
+      return HttpResponse.json(pageOf(items, Number(p.get('page') ?? 1), Number(p.get('page_size') ?? 20)));
+    }),
+    http.get(`${A}/payouts/:id`, ({ request, params }) => {
+      const r = auth(request, 'payouts.read');
+      if (r.error) return r.error;
+      const payout = db.payouts.find((x) => x.id === params.id);
+      return payout ? HttpResponse.json({ success: true, data: payout }) : detail(404, 'Payout not found.');
+    }),
+    http.post(`${A}/payouts/:id/approve`, ({ request, params }) => {
+      const r = auth(request, 'payouts.manage');
+      if (r.error) return r.error;
+      const payout = db.payouts.find((x) => x.id === params.id);
+      if (!payout) return detail(404, 'Payout not found.');
+      if (payout.status !== 'PENDING_APPROVAL') return detail(409, 'This payout is not awaiting approval.');
+      const now = new Date().toISOString();
+      Object.assign(payout, {
+        status: 'PROCESSING', reviewed_at: now, processing_started_at: now, updated_at: now, last_checked_at: now,
+        reviewed_by_admin_id: r.admin.id, cf_transfer_id: String(Date.now()).slice(-7), provider_status: 'PENDING', provider_status_code: 'SENT_TO_BANK',
+      });
+      audit(r.admin.id, 'payout.approve', 'host_payout', payout.id, { status: 'PENDING_APPROVAL' }, { status: 'PROCESSING' });
+      return HttpResponse.json({ success: true, data: payout });
+    }),
+    http.post(`${A}/payouts/:id/reject`, async ({ request, params }) => {
+      const r = auth(request, 'payouts.manage');
+      if (r.error) return r.error;
+      const body = (await request.json()) as { reason?: string };
+      const reason = body.reason?.trim() ?? '';
+      if (reason.length < 3) return unprocessable('reason', 'String should have at least 3 characters');
+      const payout = db.payouts.find((x) => x.id === params.id);
+      if (!payout) return detail(404, 'Payout not found.');
+      if (payout.status !== 'PENDING_APPROVAL') return detail(409, 'This payout is not awaiting approval.');
+      const now = new Date().toISOString();
+      Object.assign(payout, { status: 'REJECTED', rejection_reason: reason, reviewed_at: now, updated_at: now, reviewed_by_admin_id: r.admin.id });
+      audit(r.admin.id, 'payout.reject', 'host_payout', payout.id, { status: 'PENDING_APPROVAL' }, { status: 'REJECTED', reason });
+      return HttpResponse.json({ success: true, data: payout });
+    }),
+    http.post(`${A}/payouts/:id/refresh`, ({ request, params }) => {
+      const r = auth(request, 'payouts.manage');
+      if (r.error) return r.error;
+      const payout = db.payouts.find((x) => x.id === params.id);
+      if (!payout) return detail(404, 'Payout not found.');
+      const now = new Date().toISOString();
+      if (payout.status === 'PROCESSING') {
+        // The mock bank always settles on the first check.
+        Object.assign(payout, { status: 'PAID', provider_status: 'SUCCESS', provider_status_code: 'COMPLETED', utr: `UTR${Date.now()}`.slice(0, 15), completed_at: now, updated_at: now });
+      }
+      payout.last_checked_at = now;
+      return HttpResponse.json({ success: true, data: payout });
+    }),
+    http.get(`${A}/host-earnings`, ({ request }) => {
+      const r = auth(request, 'payouts.read');
+      if (r.error) return r.error;
+      const p = new URL(request.url).searchParams;
+      const search = p.get('search')?.toLowerCase().trim();
+      let rows = db.hosts.map((h) => hostRow(h));
+      if (search) rows = rows.filter((x) => x.user_id === search || [x.name, x.email, x.display_name].some((v) => v?.toLowerCase().includes(search)));
+      const sort = (p.get('sort') ?? 'available') as 'available' | 'total_earned' | 'on_hold' | 'in_payout' | 'withdrawn' | 'last_earned_at';
+      rows.sort((a, b) => (sort === 'last_earned_at' ? String(b.last_earned_at ?? '').localeCompare(String(a.last_earned_at ?? '')) : b[sort].paise - a[sort].paise));
+      const sum = (k: 'total_earned' | 'on_hold' | 'available' | 'in_payout' | 'withdrawn') => money(rows.reduce((t, x) => t + x[k].paise, 0));
+      const page = Number(p.get('page') ?? 1);
+      const size = Number(p.get('page_size') ?? 20);
+      const paged = pageOf(rows, page, size);
+      return HttpResponse.json({
+        success: true,
+        data: {
+          items: paged.data,
+          totals: { hosts: rows.length, total_earned: sum('total_earned'), on_hold: sum('on_hold'), available: sum('available'), in_payout: sum('in_payout'), withdrawn: sum('withdrawn') },
+          pagination: paged.pagination,
+        },
+      });
+    }),
+    http.get(`${A}/host-earnings/:userId`, ({ request, params }) => {
+      const r = auth(request, 'payouts.read');
+      if (r.error) return r.error;
+      const h = db.hosts.find((x) => x.user_id === params.userId);
+      if (!h) return detail(404, 'Not found');
+      const row = hostRow(h);
+      const kycStatus = db.kyc.get(h.user_id)?.kyc_status ?? 'NOT_STARTED';
+      const open = db.payouts.find((x) => x.host_id === h.host_id && (x.status === 'PENDING_APPROVAL' || x.status === 'PROCESSING')) ?? null;
+      const minimum = 50000;
+      const blocked = kycStatus !== 'VERIFIED' ? 'KYC_REQUIRED' : open ? 'PAYOUT_IN_PROGRESS' : row.available.paise < minimum ? 'BELOW_MINIMUM' : null;
+      return HttpResponse.json({
+        success: true,
+        data: {
+          currency: 'INR',
+          available_paise: row.available.paise, available_inr: row.available.inr,
+          on_hold_paise: row.on_hold.paise, on_hold_inr: row.on_hold.inr,
+          in_payout_paise: row.in_payout.paise, in_payout_inr: row.in_payout.inr,
+          withdrawn_paise: row.withdrawn.paise, withdrawn_inr: row.withdrawn.inr,
+          minimum_paise: minimum, minimum_inr: '500.00', maximum_paise: 10000000, maximum_inr: '100000.00',
+          earnings_hold_days: 7,
+          kyc_status: kycStatus,
+          destination_vpa: kycStatus === 'VERIFIED' ? `${(h.display_name ?? 'host').slice(0, 2)}***@okaxis` : null,
+          can_request: blocked === null,
+          blocked_reason: blocked,
+          open_payout: open,
+          host_id: h.host_id, user_id: h.user_id, display_name: h.display_name, name: row.name, email: row.email,
+          total_earned_paise: row.total_earned.paise, total_earned_inr: row.total_earned.inr,
+          last_earned_at: row.last_earned_at,
+        },
+      });
+    }),
+    http.get(`${A}/host-earnings/:userId/entries`, ({ request, params }) => {
+      const r = auth(request, 'payouts.read');
+      if (r.error) return r.error;
+      const h = db.hosts.find((x) => x.user_id === params.userId);
+      if (!h) return detail(404, 'Not found');
+      const p = new URL(request.url).searchParams;
+      const now = Date.now();
+      const items = [...h.earnings]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(({ reversed, ...e }) => ({ ...e, amount_inr: (e.amount_paise / 100).toFixed(2), state: reversed ? 'reversed' : Date.parse(e.available_at) <= now ? 'available' : 'on_hold' }));
+      return HttpResponse.json(pageOf(items, Number(p.get('page') ?? 1), Number(p.get('page_size') ?? 20)));
+    }),
   ];
 }

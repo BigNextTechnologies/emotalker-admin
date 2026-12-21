@@ -9,5 +9,4 @@ export const env = {
   envLabel: (raw.VITE_ENV_LABEL ?? '').trim().toUpperCase(),
   useMocks: raw.DEV && bool(raw.VITE_USE_MOCKS),
   featureReports: bool(raw.VITE_FEATURE_REPORTS),
-  featurePayouts: bool(raw.VITE_FEATURE_PAYOUTS),
 };

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TalkBee Backend API",
-    "description": "REST API for TalkBee authentication, profiles, host listings and presence, support tickets, audio/video call management, and LiveKit participant tokens. Protected routes use the documented Bearer access token unless stated otherwise. Host WebSocket connection details are in `docs/websocket-api.md`. Wallet funding, Coin wallet balance/history, coin package browsing, pending purchase initiation, and host earnings summary endpoints are available. Payment processing and payouts are not implemented.",
+    "description": "REST API for TalkBee authentication, profiles, host listings and presence, support tickets, audio/video call management, and LiveKit participant tokens. Protected routes use the documented Bearer access token unless stated otherwise. Host WebSocket connection details are in `docs/websocket-api.md`. Wallet funding, Coin wallet balance/history, coin package browsing, purchases, rupee host earnings and host payouts (Cashfree Payouts) are available.",
     "version": "1.0.0"
   },
   "paths": {
@@ -3048,7 +3048,7 @@
           "Hosts"
         ],
         "summary": "Get My Host Profile",
-        "description": "Returns the host profile owned by the authenticated user, including media settings, configured per-minute rates, and database-managed active status.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "description": "Returns the host profile owned by the authenticated user, including media settings, the global per-minute rates, and database-managed active status.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
         "operationId": "get_my_host_api_v1_hosts_me_get",
         "responses": {
           "200": {
@@ -3099,7 +3099,7 @@
           "Hosts"
         ],
         "summary": "Create My Host Profile",
-        "description": "Creates one host profile for the authenticated user. New profiles begin offline; set host presence separately before receiving calls. Optional audio and video coin rates are per minute.\n\nAuthentication: Bearer access token required.",
+        "description": "Creates one host profile for the authenticated user. New profiles begin offline; set host presence separately before receiving calls. Call prices are global (GET /api/v1/pricing); rate fields are ignored.\n\nAuthentication: Bearer access token required.",
         "operationId": "create_host_api_v1_hosts_me_post",
         "requestBody": {
           "content": {
@@ -3163,7 +3163,7 @@
           "Hosts"
         ],
         "summary": "Update My Host Profile",
-        "description": "Updates only supplied profile, media, and rate fields for the authenticated host. An active host must retain at least one enabled media type; rate fields, when supplied, must be positive.\n\nAuthentication: Bearer access token required.",
+        "description": "Updates only supplied profile and media fields for the authenticated host. An active host must retain at least one enabled media type. Rate fields are ignored: call prices are global.\n\nAuthentication: Bearer access token required.",
         "operationId": "update_my_host_api_v1_hosts_me_patch",
         "requestBody": {
           "content": {
@@ -8601,7 +8601,7 @@
           "Host Earnings"
         ],
         "summary": "Get My Host Earnings",
-        "description": "Returns coin totals from the earnings ledger for the host profile owned by the authenticated account. Pending and available amounts are reported separately; there is no payout conversion or withdrawal in this API.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "description": "Returns coin totals from the earnings ledger for the host profile owned by the authenticated account. Amounts are in rupees (paise and INR), with legacy coin fields. Earnings become available after the hold period; request withdrawals through /api/v1/hosts/me/payouts.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
         "operationId": "get_my_host_earnings_api_v1_hosts_me_earnings_get",
         "responses": {
           "200": {
@@ -9864,6 +9864,1547 @@
             "HTTPBearer": []
           }
         ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/pricing": {
+      "get": {
+        "tags": [
+          "Pricing"
+        ],
+        "summary": "Get Call Pricing",
+        "description": "The global per-minute call prices in coins and rupees, the same for every host. Host accounts also get what they earn per minute and the earnings hold period.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_pricing_api_v1_pricing_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/hosts/me/payouts/overview": {
+      "get": {
+        "tags": [
+          "Host Payouts"
+        ],
+        "summary": "Get Payout Overview",
+        "description": "Rupee balances for payouts: available (withdrawable now), on hold (inside the earnings hold period), in payout and withdrawn, plus the minimum and maximum payout, the masked verified UPI ID, any open payout and whether a payout can be requested now (blocked_reason says why not).\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "payout_overview_api_v1_hosts_me_payouts_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOverviewResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can use payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/hosts/me/payouts": {
+      "post": {
+        "tags": [
+          "Host Payouts"
+        ],
+        "summary": "Request Payout",
+        "description": "Request a withdrawal to the host's verified UPI ID. Needs kyc_status VERIFIED, no other open payout, and an amount between the minimum (default Rs 500) and maximum that does not exceed the available balance. Omit amount_inr to withdraw the whole available balance. The payout waits in PENDING_APPROVAL until an admin approves it.\n\nAuthentication: Bearer access token required.",
+        "operationId": "request_payout_api_v1_hosts_me_payouts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can use payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "KYC not verified, a payout is already open, or the payout is in the wrong state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Amount below the minimum, above the maximum or above the available balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Host Payouts"
+        ],
+        "summary": "List My Payouts",
+        "description": "The authenticated host's payouts, newest first, with their current status.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_my_payouts_api_v1_hosts_me_payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "One-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "One-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Payouts per page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Payouts per page."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can use payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/hosts/me/payouts/{payout_id}": {
+      "get": {
+        "tags": [
+          "Host Payouts"
+        ],
+        "summary": "Get My Payout",
+        "description": "One of the host's payouts. While PROCESSING, the status is refreshed from Cashfree at most once a minute, so polling this shows when the money arrives.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_my_payout_api_v1_hosts_me_payouts__payout_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can use payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/hosts/me/payouts/{payout_id}/cancel": {
+      "post": {
+        "tags": [
+          "Host Payouts"
+        ],
+        "summary": "Cancel My Payout",
+        "description": "Cancel a payout that is still PENDING_APPROVAL. The amount returns to the available balance.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "cancel_my_payout_api_v1_hosts_me_payouts__payout_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only hosts can use payouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "KYC not verified, a payout is already open, or the payout is in the wrong state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts": {
+      "get": {
+        "tags": [
+          "Admin Payouts"
+        ],
+        "summary": "List Host Payouts",
+        "description": "All host payouts, newest first, optionally filtered by status or host. Requires payouts.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_payouts_api_v1_admin_payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING_APPROVAL",
+                    "PROCESSING",
+                    "PAID",
+                    "FAILED",
+                    "REJECTED",
+                    "CANCELLED",
+                    "REVERSED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only payouts in this status, e.g. PENDING_APPROVAL.",
+              "title": "Status"
+            },
+            "description": "Only payouts in this status, e.g. PENDING_APPROVAL."
+          },
+          {
+            "name": "host_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this host's payouts.",
+              "title": "Host Id"
+            },
+            "description": "Only this host's payouts."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "One-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "One-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Payouts per page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Payouts per page."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read or payouts.manage permission."
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}": {
+      "get": {
+        "tags": [
+          "Admin Payouts"
+        ],
+        "summary": "Get Host Payout",
+        "description": "One payout with its full destination and Cashfree transfer state. Requires payouts.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_payout_api_v1_admin_payouts__payout_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read or payouts.manage permission."
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}/approve": {
+      "post": {
+        "tags": [
+          "Admin Payouts"
+        ],
+        "summary": "Approve and Send Payout",
+        "description": "Approve a PENDING_APPROVAL payout and send it to the host's UPI ID through Cashfree Payouts. The result is PROCESSING (in progress or outcome unknown), PAID or FAILED; FAILED returns the amount to the host's balance. Requires payouts.manage. Audited.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "approve_payout_api_v1_admin_payouts__payout_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read or payouts.manage permission."
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "KYC not verified, a payout is already open, or the payout is in the wrong state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}/reject": {
+      "post": {
+        "tags": [
+          "Admin Payouts"
+        ],
+        "summary": "Reject Payout",
+        "description": "Reject a PENDING_APPROVAL payout with a reason shown to the host. The amount returns to the host's balance. Requires payouts.manage. Audited.\n\nAuthentication: Bearer access token required.",
+        "operationId": "reject_payout_api_v1_admin_payouts__payout_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutRejectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read or payouts.manage permission."
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "KYC not verified, a payout is already open, or the payout is in the wrong state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}/refresh": {
+      "post": {
+        "tags": [
+          "Admin Payouts"
+        ],
+        "summary": "Refresh Payout Status",
+        "description": "Fetch the transfer's current state from Cashfree (GET /transfers) and apply it. Use this for PROCESSING payouts, e.g. after a timeout. It never resends money. Requires payouts.manage.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "refresh_payout_api_v1_admin_payouts__payout_id__refresh_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Payout ID.",
+              "title": "Payout Id"
+            },
+            "description": "Payout ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read or payouts.manage permission."
+          },
+          "404": {
+            "description": "Payout not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payouts are disabled or temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/host-earnings": {
+      "get": {
+        "tags": [
+          "Admin Host Earnings"
+        ],
+        "summary": "List Host Earnings",
+        "description": "Every host with total earned, on hold, available, in payout and withdrawn, in paise and rupees, plus the same totals across all matching hosts. Sorted by the chosen balance, largest first. Requires a Bearer access token and payouts.read. Request body: none.",
+        "operationId": "list_host_earnings_api_v1_admin_host_earnings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Match host name, email, display name or exact user ID.",
+              "title": "Search"
+            },
+            "description": "Match host name, email, display name or exact user ID."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "available",
+                "total_earned",
+                "on_hold",
+                "in_payout",
+                "withdrawn",
+                "last_earned_at"
+              ],
+              "type": "string",
+              "description": "Sort by one of: available, total_earned, on_hold, in_payout, withdrawn, last_earned_at.",
+              "default": "available",
+              "title": "Sort"
+            },
+            "description": "Sort by one of: available, total_earned, on_hold, in_payout, withdrawn, last_earned_at."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "One-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "One-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Hosts per page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Hosts per page."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostEarningsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Earnings storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/host-earnings/{user_id}": {
+      "get": {
+        "tags": [
+          "Admin Host Earnings"
+        ],
+        "summary": "Get Host Earnings",
+        "description": "One host's balances, KYC status, payout destination (masked), whether they can request a payout and why not, the open payout if any, and lifetime earnings. Requires a Bearer access token and payouts.read. Request body: none.",
+        "operationId": "get_host_earnings_api_v1_admin_host_earnings__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "App user ID of the host.",
+              "title": "User Id"
+            },
+            "description": "App user ID of the host."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostEarningsDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No host profile for this user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Earnings storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/host-earnings/{user_id}/entries": {
+      "get": {
+        "tags": [
+          "Admin Host Earnings"
+        ],
+        "summary": "List Host Earning Entries",
+        "description": "The host's earnings ledger, one entry per billed call minute, newest first, with whether each is on hold, available or reversed. Requires a Bearer access token and payouts.read. Request body: none.",
+        "operationId": "list_host_earning_entries_api_v1_admin_host_earnings__user_id__entries_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "App user ID of the host.",
+              "title": "User Id"
+            },
+            "description": "App user ID of the host."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "One-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "One-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Entries per page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Entries per page."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostEarningEntriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing payouts.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No host profile for this user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Earnings storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/cashfree/payouts": {
+      "post": {
+        "tags": [
+          "Payout Webhooks"
+        ],
+        "summary": "Cashfree Payouts Webhook",
+        "description": "Receives Cashfree Payouts V2 transfer events (TRANSFER_SUCCESS, TRANSFER_ACKNOWLEDGED, TRANSFER_FAILED, TRANSFER_REVERSED, TRANSFER_REJECTED) and updates the matching payout. Not for app clients: requests must carry a valid x-webhook-signature. Request body: the raw Cashfree event JSON.",
+        "operationId": "cashfree_payout_webhook_api_v1_webhooks_cashfree_payouts_post",
+        "responses": {
+          "200": {
+            "description": "Event accepted (or ignored when not a transfer event).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid webhook signature."
+          },
+          "503": {
+            "description": "Storage unavailable; Cashfree will retry."
+          }
+        },
         "parameters": [
           {
             "name": "Accept-Language",
@@ -11453,6 +12994,355 @@
           {
             "email": "admin@example.com",
             "password": "<password>"
+          }
+        ]
+      },
+      "AdminPayoutData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_APPROVAL",
+              "PROCESSING",
+              "PAID",
+              "FAILED",
+              "REJECTED",
+              "CANCELLED",
+              "REVERSED"
+            ],
+            "title": "Status",
+            "description": "PENDING_APPROVAL, PROCESSING, PAID, FAILED, REJECTED, CANCELLED or REVERSED."
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise"
+          },
+          "amount_inr": {
+            "type": "string",
+            "title": "Amount Inr"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "destination_vpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Vpa",
+            "description": "Masked UPI ID the money is sent to."
+          },
+          "utr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utr",
+            "description": "Bank reference once Cashfree reports one."
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason",
+            "description": "Cashfree status code when the transfer failed or was reversed."
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason",
+            "description": "Admin's reason when rejected."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "processing_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "transfer_id": {
+            "type": "string",
+            "title": "Transfer Id"
+          },
+          "cf_transfer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cf Transfer Id"
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status"
+          },
+          "provider_status_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status Code"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "vpa": {
+            "type": "string",
+            "title": "Vpa",
+            "description": "Full destination UPI ID."
+          },
+          "beneficiary_name": {
+            "type": "string",
+            "title": "Beneficiary Name"
+          },
+          "reviewed_by_admin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Admin Id"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "amount_paise",
+          "amount_inr",
+          "destination_vpa",
+          "utr",
+          "failure_reason",
+          "rejection_reason",
+          "created_at",
+          "reviewed_at",
+          "processing_started_at",
+          "completed_at",
+          "updated_at",
+          "host_id",
+          "user_id",
+          "transfer_id",
+          "cf_transfer_id",
+          "provider_status",
+          "provider_status_code",
+          "environment",
+          "vpa",
+          "beneficiary_name",
+          "reviewed_by_admin_id",
+          "last_checked_at"
+        ],
+        "title": "AdminPayoutData"
+      },
+      "AdminPayoutListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutData"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "AdminPayoutListResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "amount_inr": "750.00",
+                "amount_paise": 75000,
+                "beneficiary_name": "JOHN DOE",
+                "cf_transfer_id": "123456",
+                "created_at": "2026-12-21T10:30:00Z",
+                "currency": "INR",
+                "destination_vpa": "jo***@okaxis",
+                "environment": "sandbox",
+                "host_id": "22222222-2222-4222-8222-222222222222",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "last_checked_at": "2026-12-21T11:00:01Z",
+                "processing_started_at": "2026-12-21T11:00:00Z",
+                "provider_status": "PENDING",
+                "provider_status_code": "SENT_TO_BANK",
+                "reviewed_at": "2026-12-21T11:00:00Z",
+                "reviewed_by_admin_id": "44444444-4444-4444-8444-444444444444",
+                "status": "PROCESSING",
+                "transfer_id": "hp0123456789abcdef0123456789abcdef",
+                "updated_at": "2026-12-21T11:00:01Z",
+                "user_id": "33333333-3333-4333-8333-333333333333",
+                "vpa": "john@okaxis"
+              }
+            ],
+            "pagination": {
+              "page": 1,
+              "page_size": 20,
+              "total": 1,
+              "total_pages": 1
+            },
+            "success": true
+          }
+        ]
+      },
+      "AdminPayoutResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminPayoutData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AdminPayoutResponse",
+        "examples": [
+          {
+            "data": {
+              "amount_inr": "750.00",
+              "amount_paise": 75000,
+              "beneficiary_name": "JOHN DOE",
+              "cf_transfer_id": "123456",
+              "created_at": "2026-12-21T10:30:00Z",
+              "currency": "INR",
+              "destination_vpa": "jo***@okaxis",
+              "environment": "sandbox",
+              "host_id": "22222222-2222-4222-8222-222222222222",
+              "id": "11111111-1111-4111-8111-111111111111",
+              "last_checked_at": "2026-12-21T11:00:01Z",
+              "processing_started_at": "2026-12-21T11:00:00Z",
+              "provider_status": "PENDING",
+              "provider_status_code": "SENT_TO_BANK",
+              "reviewed_at": "2026-12-21T11:00:00Z",
+              "reviewed_by_admin_id": "44444444-4444-4444-8444-444444444444",
+              "status": "PROCESSING",
+              "transfer_id": "hp0123456789abcdef0123456789abcdef",
+              "updated_at": "2026-12-21T11:00:01Z",
+              "user_id": "33333333-3333-4333-8333-333333333333",
+              "vpa": "john@okaxis"
+            },
+            "success": true
           }
         ]
       },
@@ -14785,7 +16675,8 @@
               }
             ],
             "title": "Audio Coins Per Minute",
-            "description": "Optional audio call price in coins per minute; required before an audio call can start."
+            "description": "Deprecated and ignored: call prices are global (see GET /api/v1/pricing).",
+            "deprecated": true
           },
           "video_coins_per_minute": {
             "anyOf": [
@@ -14798,7 +16689,8 @@
               }
             ],
             "title": "Video Coins Per Minute",
-            "description": "Optional video call price in coins per minute; required before a video call can start."
+            "description": "Deprecated and ignored: call prices are global (see GET /api/v1/pricing).",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -14807,37 +16699,583 @@
         "description": "Data required to create a Host profile.",
         "examples": [
           {
-            "audio_coins_per_minute": 10,
             "audio_enabled": true,
             "display_name": "Alex",
             "profile_picture": "https://example.com/alex.png",
-            "video_coins_per_minute": 20,
             "video_enabled": true
           }
         ]
+      },
+      "HostEarningEntriesResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HostEarningEntry"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "HostEarningEntriesResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "amount_inr": "5.00",
+                "amount_paise": 500,
+                "available_at": "2026-12-28T10:00:00Z",
+                "billing_interval": 0,
+                "call_id": "66666666-6666-4666-8666-666666666666",
+                "coins_earned": 5,
+                "created_at": "2026-12-21T10:00:00Z",
+                "id": "55555555-5555-4555-8555-555555555555",
+                "state": "on_hold"
+              }
+            ],
+            "pagination": {
+              "page": 1,
+              "page_size": 20,
+              "total": 1,
+              "total_pages": 1
+            },
+            "success": true
+          }
+        ]
+      },
+      "HostEarningEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "call_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Call Id"
+          },
+          "billing_interval": {
+            "type": "integer",
+            "title": "Billing Interval",
+            "description": "Zero-based billed minute of the call."
+          },
+          "coins_earned": {
+            "type": "integer",
+            "title": "Coins Earned",
+            "description": "Legacy coin share."
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise"
+          },
+          "amount_inr": {
+            "type": "string",
+            "title": "Amount Inr"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on_hold",
+              "available",
+              "reversed"
+            ],
+            "title": "State",
+            "description": "on_hold until available_at; reversed never counts."
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Available At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "call_id",
+          "billing_interval",
+          "coins_earned",
+          "amount_paise",
+          "amount_inr",
+          "state",
+          "available_at",
+          "created_at"
+        ],
+        "title": "HostEarningEntry"
       },
       "HostEarningsData": {
         "properties": {
           "total_earned_coins": {
             "type": "integer",
-            "title": "Total Earned Coins"
+            "title": "Total Earned Coins",
+            "description": "Legacy: host share in coins, all time."
           },
           "available_coins": {
             "type": "integer",
-            "title": "Available Coins"
+            "title": "Available Coins",
+            "description": "Legacy: withdrawable balance expressed in coins."
           },
           "pending_coins": {
             "type": "integer",
-            "title": "Pending Coins"
+            "title": "Pending Coins",
+            "description": "Legacy: coins still in the hold period."
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "total_earned_paise": {
+            "type": "integer",
+            "title": "Total Earned Paise",
+            "description": "All-time host earnings in paise (1/100 rupee)."
+          },
+          "on_hold_paise": {
+            "type": "integer",
+            "title": "On Hold Paise",
+            "description": "Earnings still inside the hold period."
+          },
+          "available_paise": {
+            "type": "integer",
+            "title": "Available Paise",
+            "description": "Withdrawable now: matured earnings minus open and paid payouts."
+          },
+          "in_payout_paise": {
+            "type": "integer",
+            "title": "In Payout Paise",
+            "description": "Held by payouts awaiting approval or being transferred."
+          },
+          "withdrawn_paise": {
+            "type": "integer",
+            "title": "Withdrawn Paise",
+            "description": "Paid out to the host."
+          },
+          "total_earned_inr": {
+            "type": "string",
+            "title": "Total Earned Inr"
+          },
+          "on_hold_inr": {
+            "type": "string",
+            "title": "On Hold Inr"
+          },
+          "available_inr": {
+            "type": "string",
+            "title": "Available Inr"
+          },
+          "in_payout_inr": {
+            "type": "string",
+            "title": "In Payout Inr"
+          },
+          "withdrawn_inr": {
+            "type": "string",
+            "title": "Withdrawn Inr"
+          },
+          "earnings_hold_days": {
+            "type": "integer",
+            "title": "Earnings Hold Days",
+            "description": "Days after a call before its earnings can be withdrawn."
+          },
+          "payout_minimum_inr": {
+            "type": "string",
+            "title": "Payout Minimum Inr",
+            "description": "Smallest payout a host can request."
           }
         },
         "type": "object",
         "required": [
           "total_earned_coins",
           "available_coins",
-          "pending_coins"
+          "pending_coins",
+          "total_earned_paise",
+          "on_hold_paise",
+          "available_paise",
+          "in_payout_paise",
+          "withdrawn_paise",
+          "total_earned_inr",
+          "on_hold_inr",
+          "available_inr",
+          "in_payout_inr",
+          "withdrawn_inr",
+          "earnings_hold_days",
+          "payout_minimum_inr"
         ],
         "title": "HostEarningsData"
+      },
+      "HostEarningsDetailData": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "available_paise": {
+            "type": "integer",
+            "title": "Available Paise",
+            "description": "Withdrawable now."
+          },
+          "available_inr": {
+            "type": "string",
+            "title": "Available Inr"
+          },
+          "on_hold_paise": {
+            "type": "integer",
+            "title": "On Hold Paise",
+            "description": "Earned but still inside the hold period."
+          },
+          "on_hold_inr": {
+            "type": "string",
+            "title": "On Hold Inr"
+          },
+          "in_payout_paise": {
+            "type": "integer",
+            "title": "In Payout Paise",
+            "description": "Held by a payout awaiting approval or being transferred."
+          },
+          "in_payout_inr": {
+            "type": "string",
+            "title": "In Payout Inr"
+          },
+          "withdrawn_paise": {
+            "type": "integer",
+            "title": "Withdrawn Paise"
+          },
+          "withdrawn_inr": {
+            "type": "string",
+            "title": "Withdrawn Inr"
+          },
+          "minimum_paise": {
+            "type": "integer",
+            "title": "Minimum Paise"
+          },
+          "minimum_inr": {
+            "type": "string",
+            "title": "Minimum Inr"
+          },
+          "maximum_paise": {
+            "type": "integer",
+            "title": "Maximum Paise"
+          },
+          "maximum_inr": {
+            "type": "string",
+            "title": "Maximum Inr"
+          },
+          "earnings_hold_days": {
+            "type": "integer",
+            "title": "Earnings Hold Days"
+          },
+          "kyc_status": {
+            "type": "string",
+            "title": "Kyc Status",
+            "description": "VERIFIED is required to request a payout."
+          },
+          "destination_vpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Vpa",
+            "description": "Masked verified UPI ID payouts go to."
+          },
+          "can_request": {
+            "type": "boolean",
+            "title": "Can Request"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAYOUTS_DISABLED",
+                  "KYC_REQUIRED",
+                  "PAYOUT_IN_PROGRESS",
+                  "BELOW_MINIMUM"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason",
+            "description": "Why a payout cannot be requested right now."
+          },
+          "open_payout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "total_earned_paise": {
+            "type": "integer",
+            "title": "Total Earned Paise",
+            "description": "Everything earned, reversed earnings excluded."
+          },
+          "total_earned_inr": {
+            "type": "string",
+            "title": "Total Earned Inr"
+          },
+          "last_earned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Earned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available_paise",
+          "available_inr",
+          "on_hold_paise",
+          "on_hold_inr",
+          "in_payout_paise",
+          "in_payout_inr",
+          "withdrawn_paise",
+          "withdrawn_inr",
+          "minimum_paise",
+          "minimum_inr",
+          "maximum_paise",
+          "maximum_inr",
+          "earnings_hold_days",
+          "kyc_status",
+          "destination_vpa",
+          "can_request",
+          "blocked_reason",
+          "open_payout",
+          "host_id",
+          "user_id",
+          "display_name",
+          "name",
+          "email",
+          "total_earned_paise",
+          "total_earned_inr",
+          "last_earned_at"
+        ],
+        "title": "HostEarningsDetailData"
+      },
+      "HostEarningsDetailResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/HostEarningsDetailData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HostEarningsDetailResponse",
+        "examples": [
+          {
+            "data": {
+              "available_inr": "755.00",
+              "available_paise": 75500,
+              "blocked_reason": "PAYOUT_IN_PROGRESS",
+              "can_request": false,
+              "currency": "INR",
+              "destination_vpa": "as***@okaxis",
+              "display_name": "Asha",
+              "earnings_hold_days": 7,
+              "email": "asha@example.com",
+              "host_id": "22222222-2222-4222-8222-222222222222",
+              "in_payout_inr": "450.00",
+              "in_payout_paise": 45000,
+              "kyc_status": "VERIFIED",
+              "last_earned_at": "2026-12-21T10:00:00Z",
+              "maximum_inr": "100000.00",
+              "maximum_paise": 10000000,
+              "minimum_inr": "500.00",
+              "minimum_paise": 50000,
+              "name": "Asha Nair",
+              "on_hold_inr": "120.00",
+              "on_hold_paise": 12000,
+              "total_earned_inr": "1825.00",
+              "total_earned_paise": 182500,
+              "user_id": "33333333-3333-4333-8333-333333333333",
+              "withdrawn_inr": "500.00",
+              "withdrawn_paise": 50000
+            },
+            "success": true
+          }
+        ]
+      },
+      "HostEarningsListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HostEarningsRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/HostEarningsTotals"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "pagination"
+        ],
+        "title": "HostEarningsListData"
+      },
+      "HostEarningsListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/HostEarningsListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HostEarningsListResponse",
+        "examples": [
+          {
+            "data": {
+              "items": [
+                {
+                  "available": {
+                    "inr": "755.00",
+                    "paise": 75500
+                  },
+                  "display_name": "Asha",
+                  "email": "asha@example.com",
+                  "host_id": "22222222-2222-4222-8222-222222222222",
+                  "in_payout": {
+                    "inr": "450.00",
+                    "paise": 45000
+                  },
+                  "last_earned_at": "2026-12-21T10:00:00Z",
+                  "name": "Asha Nair",
+                  "on_hold": {
+                    "inr": "120.00",
+                    "paise": 12000
+                  },
+                  "total_earned": {
+                    "inr": "1825.00",
+                    "paise": 182500
+                  },
+                  "user_id": "33333333-3333-4333-8333-333333333333",
+                  "withdrawn": {
+                    "inr": "500.00",
+                    "paise": 50000
+                  }
+                }
+              ],
+              "pagination": {
+                "page": 1,
+                "page_size": 20,
+                "total": 1,
+                "total_pages": 1
+              },
+              "totals": {
+                "available": {
+                  "inr": "755.00",
+                  "paise": 75500
+                },
+                "hosts": 1,
+                "in_payout": {
+                  "inr": "450.00",
+                  "paise": 45000
+                },
+                "on_hold": {
+                  "inr": "120.00",
+                  "paise": 12000
+                },
+                "total_earned": {
+                  "inr": "1825.00",
+                  "paise": 182500
+                },
+                "withdrawn": {
+                  "inr": "500.00",
+                  "paise": 50000
+                }
+              }
+            },
+            "success": true
+          }
+        ]
       },
       "HostEarningsResponse": {
         "properties": {
@@ -14858,13 +17296,148 @@
         "examples": [
           {
             "data": {
-              "available_coins": 1200,
+              "available_coins": 600,
+              "available_inr": "600.00",
+              "available_paise": 60000,
+              "currency": "INR",
+              "earnings_hold_days": 7,
+              "in_payout_inr": "0.00",
+              "in_payout_paise": 0,
+              "on_hold_inr": "300.00",
+              "on_hold_paise": 30000,
+              "payout_minimum_inr": "500.00",
               "pending_coins": 300,
-              "total_earned_coins": 1500
+              "total_earned_coins": 1500,
+              "total_earned_inr": "1500.00",
+              "total_earned_paise": 150000,
+              "withdrawn_inr": "600.00",
+              "withdrawn_paise": 60000
             },
             "success": true
           }
         ]
+      },
+      "HostEarningsRow": {
+        "properties": {
+          "host_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Host Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "App user ID of the host; use it for the other host-earnings routes."
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "total_earned": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Everything earned, reversed earnings excluded."
+          },
+          "on_hold": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Earned but still inside the hold period."
+          },
+          "available": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Withdrawable now: past the hold, minus open and paid payouts."
+          },
+          "in_payout": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Held by payouts awaiting approval or being transferred."
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Paid out."
+          },
+          "last_earned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Earned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host_id",
+          "user_id",
+          "display_name",
+          "name",
+          "email",
+          "total_earned",
+          "on_hold",
+          "available",
+          "in_payout",
+          "withdrawn",
+          "last_earned_at"
+        ],
+        "title": "HostEarningsRow"
+      },
+      "HostEarningsTotals": {
+        "properties": {
+          "hosts": {
+            "type": "integer",
+            "title": "Hosts",
+            "description": "Hosts matching the search."
+          },
+          "total_earned": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "on_hold": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "available": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "in_payout": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hosts",
+          "total_earned",
+          "on_hold",
+          "available",
+          "in_payout",
+          "withdrawn"
+        ],
+        "title": "HostEarningsTotals"
       },
       "HostPresenceData": {
         "properties": {
@@ -15477,7 +18050,8 @@
               }
             ],
             "title": "Audio Coins Per Minute",
-            "description": "Set the audio rate in coins per minute; a positive integer when provided."
+            "description": "Deprecated and ignored: call prices are global (see GET /api/v1/pricing).",
+            "deprecated": true
           },
           "video_coins_per_minute": {
             "anyOf": [
@@ -15490,7 +18064,8 @@
               }
             ],
             "title": "Video Coins Per Minute",
-            "description": "Set the video rate in coins per minute; a positive integer when provided."
+            "description": "Deprecated and ignored: call prices are global (see GET /api/v1/pricing).",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -15499,8 +18074,8 @@
         "description": "Optional fields for updating a Host profile.",
         "examples": [
           {
-            "audio_coins_per_minute": 10,
-            "display_name": "Alex"
+            "display_name": "Alex",
+            "video_enabled": true
           }
         ]
       },
@@ -16036,6 +18611,26 @@
         ],
         "title": "ModerationAction",
         "description": "Supported administrator moderation actions."
+      },
+      "Money": {
+        "properties": {
+          "paise": {
+            "type": "integer",
+            "title": "Paise",
+            "description": "Exact amount in paise."
+          },
+          "inr": {
+            "type": "string",
+            "title": "Inr",
+            "description": "Same amount in rupees, two decimals."
+          }
+        },
+        "type": "object",
+        "required": [
+          "paise",
+          "inr"
+        ],
+        "title": "Money"
       },
       "MyReferralData": {
         "properties": {
@@ -17000,6 +19595,34 @@
         ],
         "title": "OfferUserPreviewData"
       },
+      "Pagination": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "Pagination"
+      },
       "PaginationData": {
         "properties": {
           "page": {
@@ -17245,6 +19868,484 @@
         "examples": [
           {
             "password": "<new_password>"
+          }
+        ]
+      },
+      "PayoutCreateRequest": {
+        "properties": {
+          "amount_inr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Inr",
+            "description": "Rupees to withdraw (up to 2 decimals). Omit to withdraw the whole available balance."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PayoutCreateRequest",
+        "examples": [
+          {
+            "amount_inr": "750.00"
+          },
+          {}
+        ]
+      },
+      "PayoutData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_APPROVAL",
+              "PROCESSING",
+              "PAID",
+              "FAILED",
+              "REJECTED",
+              "CANCELLED",
+              "REVERSED"
+            ],
+            "title": "Status",
+            "description": "PENDING_APPROVAL, PROCESSING, PAID, FAILED, REJECTED, CANCELLED or REVERSED."
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise"
+          },
+          "amount_inr": {
+            "type": "string",
+            "title": "Amount Inr"
+          },
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "destination_vpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Vpa",
+            "description": "Masked UPI ID the money is sent to."
+          },
+          "utr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utr",
+            "description": "Bank reference once Cashfree reports one."
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason",
+            "description": "Cashfree status code when the transfer failed or was reversed."
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason",
+            "description": "Admin's reason when rejected."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "processing_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "amount_paise",
+          "amount_inr",
+          "destination_vpa",
+          "utr",
+          "failure_reason",
+          "rejection_reason",
+          "created_at",
+          "reviewed_at",
+          "processing_started_at",
+          "completed_at",
+          "updated_at"
+        ],
+        "title": "PayoutData"
+      },
+      "PayoutErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "PayoutErrorResponse",
+        "examples": [
+          {
+            "detail": "A payout is already in progress."
+          }
+        ]
+      },
+      "PayoutListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutData"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "PayoutListResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "amount_inr": "750.00",
+                "amount_paise": 75000,
+                "created_at": "2026-12-21T10:30:00Z",
+                "currency": "INR",
+                "destination_vpa": "jo***@okaxis",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "processing_started_at": "2026-12-21T11:00:00Z",
+                "reviewed_at": "2026-12-21T11:00:00Z",
+                "status": "PROCESSING",
+                "updated_at": "2026-12-21T11:00:01Z"
+              }
+            ],
+            "pagination": {
+              "page": 1,
+              "page_size": 20,
+              "total": 1,
+              "total_pages": 1
+            },
+            "success": true
+          }
+        ]
+      },
+      "PayoutOverviewData": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "available_paise": {
+            "type": "integer",
+            "title": "Available Paise",
+            "description": "Withdrawable now."
+          },
+          "available_inr": {
+            "type": "string",
+            "title": "Available Inr"
+          },
+          "on_hold_paise": {
+            "type": "integer",
+            "title": "On Hold Paise",
+            "description": "Earned but still inside the hold period."
+          },
+          "on_hold_inr": {
+            "type": "string",
+            "title": "On Hold Inr"
+          },
+          "in_payout_paise": {
+            "type": "integer",
+            "title": "In Payout Paise",
+            "description": "Held by a payout awaiting approval or being transferred."
+          },
+          "in_payout_inr": {
+            "type": "string",
+            "title": "In Payout Inr"
+          },
+          "withdrawn_paise": {
+            "type": "integer",
+            "title": "Withdrawn Paise"
+          },
+          "withdrawn_inr": {
+            "type": "string",
+            "title": "Withdrawn Inr"
+          },
+          "minimum_paise": {
+            "type": "integer",
+            "title": "Minimum Paise"
+          },
+          "minimum_inr": {
+            "type": "string",
+            "title": "Minimum Inr"
+          },
+          "maximum_paise": {
+            "type": "integer",
+            "title": "Maximum Paise"
+          },
+          "maximum_inr": {
+            "type": "string",
+            "title": "Maximum Inr"
+          },
+          "earnings_hold_days": {
+            "type": "integer",
+            "title": "Earnings Hold Days"
+          },
+          "kyc_status": {
+            "type": "string",
+            "title": "Kyc Status",
+            "description": "VERIFIED is required to request a payout."
+          },
+          "destination_vpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Vpa",
+            "description": "Masked verified UPI ID payouts go to."
+          },
+          "can_request": {
+            "type": "boolean",
+            "title": "Can Request"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PAYOUTS_DISABLED",
+                  "KYC_REQUIRED",
+                  "PAYOUT_IN_PROGRESS",
+                  "BELOW_MINIMUM"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason",
+            "description": "Why a payout cannot be requested right now."
+          },
+          "open_payout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "available_paise",
+          "available_inr",
+          "on_hold_paise",
+          "on_hold_inr",
+          "in_payout_paise",
+          "in_payout_inr",
+          "withdrawn_paise",
+          "withdrawn_inr",
+          "minimum_paise",
+          "minimum_inr",
+          "maximum_paise",
+          "maximum_inr",
+          "earnings_hold_days",
+          "kyc_status",
+          "destination_vpa",
+          "can_request",
+          "blocked_reason",
+          "open_payout"
+        ],
+        "title": "PayoutOverviewData"
+      },
+      "PayoutOverviewResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PayoutOverviewData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PayoutOverviewResponse",
+        "examples": [
+          {
+            "data": {
+              "available_inr": "750.00",
+              "available_paise": 75000,
+              "can_request": true,
+              "currency": "INR",
+              "destination_vpa": "jo***@okaxis",
+              "earnings_hold_days": 7,
+              "in_payout_inr": "0.00",
+              "in_payout_paise": 0,
+              "kyc_status": "VERIFIED",
+              "maximum_inr": "100000.00",
+              "maximum_paise": 10000000,
+              "minimum_inr": "500.00",
+              "minimum_paise": 50000,
+              "on_hold_inr": "120.00",
+              "on_hold_paise": 12000,
+              "withdrawn_inr": "500.00",
+              "withdrawn_paise": 50000
+            },
+            "success": true
+          }
+        ]
+      },
+      "PayoutRejectRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "description": "Shown to the host."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PayoutRejectRequest",
+        "examples": [
+          {
+            "reason": "UPI name does not match the host's PAN."
+          }
+        ]
+      },
+      "PayoutResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PayoutData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PayoutResponse",
+        "examples": [
+          {
+            "data": {
+              "amount_inr": "750.00",
+              "amount_paise": 75000,
+              "created_at": "2026-12-21T10:30:00Z",
+              "currency": "INR",
+              "destination_vpa": "jo***@okaxis",
+              "id": "11111111-1111-4111-8111-111111111111",
+              "processing_started_at": "2026-12-21T11:00:00Z",
+              "reviewed_at": "2026-12-21T11:00:00Z",
+              "status": "PROCESSING",
+              "updated_at": "2026-12-21T11:00:01Z"
+            },
+            "success": true
           }
         ]
       },
@@ -17643,6 +20744,130 @@
               "total_coins": 120
             },
             "message": "Offer retrieved successfully",
+            "success": true
+          }
+        ]
+      },
+      "PricingData": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "coin_value_inr": {
+            "type": "string",
+            "title": "Coin Value Inr",
+            "description": "Rupee value of one coin."
+          },
+          "audio_coins_per_minute": {
+            "type": "integer",
+            "title": "Audio Coins Per Minute",
+            "description": "Audio call price per minute, same for every host."
+          },
+          "video_coins_per_minute": {
+            "type": "integer",
+            "title": "Video Coins Per Minute",
+            "description": "Video call price per minute, same for every host."
+          },
+          "audio_inr_per_minute": {
+            "type": "string",
+            "title": "Audio Inr Per Minute"
+          },
+          "video_inr_per_minute": {
+            "type": "string",
+            "title": "Video Inr Per Minute"
+          },
+          "host_earnings_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Earnings Percent",
+            "description": "Hosts only: share of each minute credited to the host."
+          },
+          "audio_host_inr_per_minute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Host Inr Per Minute",
+            "description": "Hosts only: rupees a host earns per audio minute."
+          },
+          "video_host_inr_per_minute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Host Inr Per Minute",
+            "description": "Hosts only: rupees a host earns per video minute."
+          },
+          "earnings_hold_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnings Hold Days",
+            "description": "Hosts only: days before earnings can be withdrawn."
+          }
+        },
+        "type": "object",
+        "required": [
+          "coin_value_inr",
+          "audio_coins_per_minute",
+          "video_coins_per_minute",
+          "audio_inr_per_minute",
+          "video_inr_per_minute"
+        ],
+        "title": "PricingData"
+      },
+      "PricingResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PricingData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PricingResponse",
+        "examples": [
+          {
+            "data": {
+              "audio_coins_per_minute": 10,
+              "audio_host_inr_per_minute": "5.00",
+              "audio_inr_per_minute": "10.00",
+              "coin_value_inr": "1.00",
+              "currency": "INR",
+              "earnings_hold_days": 7,
+              "host_earnings_percent": 50,
+              "video_coins_per_minute": 20,
+              "video_host_inr_per_minute": "10.00",
+              "video_inr_per_minute": "20.00"
+            },
             "success": true
           }
         ]
@@ -20536,6 +23761,22 @@
             "error": "invalid_or_expired"
           }
         ]
+      },
+      "WebhookAckResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "WebhookAckResponse",
+        "examples": [
+          {
+            "success": true
+          }
+        ]
       }
     },
     "securitySchemes": {
@@ -20615,8 +23856,28 @@
       "description": "Host identity documents kept from DigiLocker PAN verification. Requires kyc_documents.read; every download is audited."
     },
     {
+      "name": "Pricing",
+      "description": "Global per-minute call prices in coins and rupees; hosts also see their share."
+    },
+    {
+      "name": "Host Payouts",
+      "description": "Hosts with verified PAN and UPI withdraw rupee earnings (minimum Rs 500 by default) and track payout status."
+    },
+    {
+      "name": "Admin Payouts",
+      "description": "Review host payouts: approve (sends money via Cashfree Payouts), reject, or refresh transfer status. Requires payouts.read / payouts.manage."
+    },
+    {
+      "name": "Admin Host Earnings",
+      "description": "Read-only host earnings for admins: balances per host, one host's payout eligibility, and the per-minute earnings ledger. Requires payouts.read."
+    },
+    {
+      "name": "Payout Webhooks",
+      "description": "Signed Cashfree Payouts transfer events. Not for app clients."
+    },
+    {
       "name": "Host Earnings",
-      "description": "Read coin-denominated earnings for the authenticated host profile."
+      "description": "Read the authenticated host's earnings in rupees (with legacy coin fields), including the hold period."
     },
     {
       "name": "Health",

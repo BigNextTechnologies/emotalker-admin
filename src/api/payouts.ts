@@ -1,92 +1,64 @@
 /**
- * Host payouts: PLANNED, NOT BUILT. The backend has no payout admin endpoints yet
- * (BACKEND_GAPS.md #7). These typed stubs describe the endpoints the panel expects so the
- * pages can be built against them once they exist. All amounts are rupees, never coins.
- *
- * They are behind the `payouts` feature flag. With the flag off every call rejects without a
- * network request. Fake data exists only in MSW mocks (dev and tests), never in production builds.
+ * Host earnings and payouts. All amounts are rupees (₹), never coins.
+ * - /admin/payouts: hosts' payout requests. Approving sends real money through Cashfree Payouts.
+ * - /admin/host-earnings: read-only balances per host and each host's earnings ledger.
  */
-import { features } from '@/config/features';
 import { apiFetch } from './client';
-import { ApiError } from './errors';
+import type { QueryOf, Schemas } from './types';
 
-const base = '/api/v1/admin/payouts';
+export type Payout = Schemas['AdminPayoutData'];
+export type PayoutStatus = Payout['status'];
+export type PayoutPagination = Schemas['Pagination'];
+export type HostEarningsRow = Schemas['HostEarningsRow'];
+export type HostEarningsList = Schemas['HostEarningsListData'];
+export type HostEarningsDetail = Schemas['HostEarningsDetailData'];
+export type HostEarningEntry = Schemas['HostEarningEntry'];
+export type HostEarningsSort = NonNullable<QueryOf<'/api/v1/admin/host-earnings', 'get'>['sort']>;
 
-export type PayoutStatus = 'scheduled' | 'processing' | 'paid' | 'failed';
+export const PAYOUT_STATUSES: PayoutStatus[] = ['PENDING_APPROVAL', 'PROCESSING', 'PAID', 'FAILED', 'REJECTED', 'CANCELLED', 'REVERSED'];
 
-// TODO(payouts): replace these hand-written types with generated ones once the spec has them.
-export interface FlaggedHost {
-  host_id: string;
-  host_name: string | null;
-  flag_reason: string;
-  withheld_amount_inr: string;
-  flagged_at: string;
+const payouts = '/api/v1/admin/payouts';
+const earnings = '/api/v1/admin/host-earnings';
+
+export async function listPayouts(query: QueryOf<'/api/v1/admin/payouts', 'get'>, signal?: AbortSignal) {
+  const res = await apiFetch<Schemas['AdminPayoutListResponse']>(payouts, { query, signal });
+  return { items: res.data, pagination: res.pagination };
 }
 
-export interface Payout {
-  id: string;
-  host_id: string;
-  host_name: string | null;
-  run_id: string;
-  gross_amount_inr: string;
-  tds_amount_inr: string;
-  net_amount_inr: string;
-  status: PayoutStatus;
-  failure_reason: string | null;
-  created_at: string;
-  paid_at: string | null;
+export async function getPayout(id: string, signal?: AbortSignal): Promise<Payout> {
+  return (await apiFetch<Schemas['AdminPayoutResponse']>(`${payouts}/${id}`, { signal })).data;
 }
 
-export interface PayoutPage {
-  items: Payout[];
-  page: number;
-  limit: number;
-  total: number;
+/** Sends the money. The result is PROCESSING, PAID or FAILED; FAILED returns the amount to the host. */
+export async function approvePayout(id: string): Promise<Payout> {
+  return (await apiFetch<Schemas['AdminPayoutResponse']>(`${payouts}/${id}/approve`, { method: 'POST' })).data;
 }
 
-export interface PayoutRun {
-  id: string;
-  status: 'queued' | 'running' | 'completed' | 'failed';
-  period_start: string;
-  period_end: string;
-  created_at: string;
+/** The host sees the reason. */
+export async function rejectPayout(id: string, reason: string): Promise<Payout> {
+  const body: Schemas['PayoutRejectRequest'] = { reason };
+  return (await apiFetch<Schemas['AdminPayoutResponse']>(`${payouts}/${id}/reject`, { method: 'POST', body })).data;
 }
 
-function guard() {
-  if (!features.payouts) {
-    throw new ApiError({ status: 501, message: 'Payouts are not available yet.' });
-  }
+/** Re-checks the transfer with Cashfree. Never resends money. */
+export async function refreshPayout(id: string): Promise<Payout> {
+  return (await apiFetch<Schemas['AdminPayoutResponse']>(`${payouts}/${id}/refresh`, { method: 'POST' })).data;
 }
 
-// TODO(payouts): GET /api/v1/admin/payouts/flagged-hosts
-export async function listFlaggedHosts(signal?: AbortSignal): Promise<FlaggedHost[]> {
-  guard();
-  return apiFetch<FlaggedHost[]>(`${base}/flagged-hosts`, { signal });
+export async function listHostEarnings(query: QueryOf<'/api/v1/admin/host-earnings', 'get'>, signal?: AbortSignal): Promise<HostEarningsList> {
+  return (await apiFetch<Schemas['HostEarningsListResponse']>(earnings, { query, signal })).data;
 }
 
-// TODO(payouts): POST /api/v1/admin/payouts/hosts/{host_id}/withhold  { reason }
-export async function withholdEarnings(hostId: string, reason: string): Promise<void> {
-  guard();
-  await apiFetch(`${base}/hosts/${hostId}/withhold`, { method: 'POST', body: { reason } });
+/** 404 when the user has no host profile. */
+export async function getHostEarnings(userId: string, signal?: AbortSignal): Promise<HostEarningsDetail> {
+  return (await apiFetch<Schemas['HostEarningsDetailResponse']>(`${earnings}/${userId}`, { signal })).data;
 }
 
-// TODO(payouts): POST /api/v1/admin/payouts/hosts/{host_id}/release  { reason }
-export async function releaseEarnings(hostId: string, reason: string): Promise<void> {
-  guard();
-  await apiFetch(`${base}/hosts/${hostId}/release`, { method: 'POST', body: { reason } });
-}
-
-// TODO(payouts): GET /api/v1/admin/payouts?status&page&limit
-export async function listPayouts(
-  query: { status?: PayoutStatus; page?: number; limit?: number },
+export async function listHostEarningEntries(
+  userId: string,
+  query: QueryOf<'/api/v1/admin/host-earnings/{user_id}/entries', 'get'>,
   signal?: AbortSignal,
-): Promise<PayoutPage> {
-  guard();
-  return apiFetch<PayoutPage>(base, { query, signal });
-}
-
-// TODO(payouts): POST /api/v1/admin/payouts/runs  { period_start, period_end }
-export async function triggerPayoutRun(body: { period_start: string; period_end: string }): Promise<PayoutRun> {
-  guard();
-  return apiFetch<PayoutRun>(`${base}/runs`, { method: 'POST', body });
+) {
+  const res = await apiFetch<Schemas['HostEarningEntriesResponse']>(`${earnings}/${userId}/entries`, { query, signal });
+  return { items: res.data, pagination: res.pagination };
 }

@@ -645,7 +645,7 @@ export interface paths {
         };
         /**
          * Get My Host Profile
-         * @description Returns the host profile owned by the authenticated user, including media settings, configured per-minute rates, and database-managed active status.
+         * @description Returns the host profile owned by the authenticated user, including media settings, the global per-minute rates, and database-managed active status.
          *
          *     Request body: none.
          *
@@ -655,7 +655,7 @@ export interface paths {
         put?: never;
         /**
          * Create My Host Profile
-         * @description Creates one host profile for the authenticated user. New profiles begin offline; set host presence separately before receiving calls. Optional audio and video coin rates are per minute.
+         * @description Creates one host profile for the authenticated user. New profiles begin offline; set host presence separately before receiving calls. Call prices are global (GET /api/v1/pricing); rate fields are ignored.
          *
          *     Authentication: Bearer access token required.
          */
@@ -665,7 +665,7 @@ export interface paths {
         head?: never;
         /**
          * Update My Host Profile
-         * @description Updates only supplied profile, media, and rate fields for the authenticated host. An active host must retain at least one enabled media type; rate fields, when supplied, must be positive.
+         * @description Updates only supplied profile and media fields for the authenticated host. An active host must retain at least one enabled media type. Rate fields are ignored: call prices are global.
          *
          *     Authentication: Bearer access token required.
          */
@@ -2073,7 +2073,7 @@ export interface paths {
         };
         /**
          * Get My Host Earnings
-         * @description Returns coin totals from the earnings ledger for the host profile owned by the authenticated account. Pending and available amounts are reported separately; there is no payout conversion or withdrawal in this API.
+         * @description Returns coin totals from the earnings ledger for the host profile owned by the authenticated account. Amounts are in rupees (paise and INR), with legacy coin fields. Earnings become available after the hold period; request withdrawals through /api/v1/hosts/me/payouts.
          *
          *     Request body: none.
          *
@@ -2338,6 +2338,330 @@ export interface paths {
         get: operations["get_turn_credentials_api_v1_turn_credentials_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Call Pricing
+         * @description The global per-minute call prices in coins and rupees, the same for every host. Host accounts also get what they earn per minute and the earnings hold period.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_pricing_api_v1_pricing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hosts/me/payouts/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Payout Overview
+         * @description Rupee balances for payouts: available (withdrawable now), on hold (inside the earnings hold period), in payout and withdrawn, plus the minimum and maximum payout, the masked verified UPI ID, any open payout and whether a payout can be requested now (blocked_reason says why not).
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["payout_overview_api_v1_hosts_me_payouts_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hosts/me/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Payouts
+         * @description The authenticated host's payouts, newest first, with their current status.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_my_payouts_api_v1_hosts_me_payouts_get"];
+        put?: never;
+        /**
+         * Request Payout
+         * @description Request a withdrawal to the host's verified UPI ID. Needs kyc_status VERIFIED, no other open payout, and an amount between the minimum (default Rs 500) and maximum that does not exceed the available balance. Omit amount_inr to withdraw the whole available balance. The payout waits in PENDING_APPROVAL until an admin approves it.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["request_payout_api_v1_hosts_me_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hosts/me/payouts/{payout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Payout
+         * @description One of the host's payouts. While PROCESSING, the status is refreshed from Cashfree at most once a minute, so polling this shows when the money arrives.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_my_payout_api_v1_hosts_me_payouts__payout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hosts/me/payouts/{payout_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel My Payout
+         * @description Cancel a payout that is still PENDING_APPROVAL. The amount returns to the available balance.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["cancel_my_payout_api_v1_hosts_me_payouts__payout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Host Payouts
+         * @description All host payouts, newest first, optionally filtered by status or host. Requires payouts.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_payouts_api_v1_admin_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Host Payout
+         * @description One payout with its full destination and Cashfree transfer state. Requires payouts.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_payout_api_v1_admin_payouts__payout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve and Send Payout
+         * @description Approve a PENDING_APPROVAL payout and send it to the host's UPI ID through Cashfree Payouts. The result is PROCESSING (in progress or outcome unknown), PAID or FAILED; FAILED returns the amount to the host's balance. Requires payouts.manage. Audited.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["approve_payout_api_v1_admin_payouts__payout_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Payout
+         * @description Reject a PENDING_APPROVAL payout with a reason shown to the host. The amount returns to the host's balance. Requires payouts.manage. Audited.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["reject_payout_api_v1_admin_payouts__payout_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Payout Status
+         * @description Fetch the transfer's current state from Cashfree (GET /transfers) and apply it. Use this for PROCESSING payouts, e.g. after a timeout. It never resends money. Requires payouts.manage.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["refresh_payout_api_v1_admin_payouts__payout_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Host Earnings
+         * @description Every host with total earned, on hold, available, in payout and withdrawn, in paise and rupees, plus the same totals across all matching hosts. Sorted by the chosen balance, largest first. Requires a Bearer access token and payouts.read. Request body: none.
+         */
+        get: operations["list_host_earnings_api_v1_admin_host_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-earnings/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Host Earnings
+         * @description One host's balances, KYC status, payout destination (masked), whether they can request a payout and why not, the open payout if any, and lifetime earnings. Requires a Bearer access token and payouts.read. Request body: none.
+         */
+        get: operations["get_host_earnings_api_v1_admin_host_earnings__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/host-earnings/{user_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Host Earning Entries
+         * @description The host's earnings ledger, one entry per billed call minute, newest first, with whether each is on hold, available or reversed. Requires a Bearer access token and payouts.read. Request body: none.
+         */
+        get: operations["list_host_earning_entries_api_v1_admin_host_earnings__user_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/cashfree/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cashfree Payouts Webhook
+         * @description Receives Cashfree Payouts V2 transfer events (TRANSFER_SUCCESS, TRANSFER_ACKNOWLEDGED, TRANSFER_FAILED, TRANSFER_REVERSED, TRANSFER_REJECTED) and updates the matching payout. Not for app clients: requests must carry a valid x-webhook-signature. Request body: the raw Cashfree event JSON.
+         */
+        post: operations["cashfree_payout_webhook_api_v1_webhooks_cashfree_payouts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3061,6 +3385,181 @@ export interface components {
              * @description Admin account password.
              */
             password: string;
+        };
+        /** AdminPayoutData */
+        AdminPayoutData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @description PENDING_APPROVAL, PROCESSING, PAID, FAILED, REJECTED, CANCELLED or REVERSED.
+             * @enum {string}
+             */
+            status: "PENDING_APPROVAL" | "PROCESSING" | "PAID" | "FAILED" | "REJECTED" | "CANCELLED" | "REVERSED";
+            /** Amount Paise */
+            amount_paise: number;
+            /** Amount Inr */
+            amount_inr: string;
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Destination Vpa
+             * @description Masked UPI ID the money is sent to.
+             */
+            destination_vpa: string | null;
+            /**
+             * Utr
+             * @description Bank reference once Cashfree reports one.
+             */
+            utr: string | null;
+            /**
+             * Failure Reason
+             * @description Cashfree status code when the transfer failed or was reversed.
+             */
+            failure_reason: string | null;
+            /**
+             * Rejection Reason
+             * @description Admin's reason when rejected.
+             */
+            rejection_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Processing Started At */
+            processing_started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Transfer Id */
+            transfer_id: string;
+            /** Cf Transfer Id */
+            cf_transfer_id: string | null;
+            /** Provider Status */
+            provider_status: string | null;
+            /** Provider Status Code */
+            provider_status_code: string | null;
+            /** Environment */
+            environment: string;
+            /**
+             * Vpa
+             * @description Full destination UPI ID.
+             */
+            vpa: string;
+            /** Beneficiary Name */
+            beneficiary_name: string;
+            /** Reviewed By Admin Id */
+            reviewed_by_admin_id: string | null;
+            /** Last Checked At */
+            last_checked_at: string | null;
+        };
+        /**
+         * AdminPayoutListResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "amount_inr": "750.00",
+         *           "amount_paise": 75000,
+         *           "beneficiary_name": "JOHN DOE",
+         *           "cf_transfer_id": "123456",
+         *           "created_at": "2026-12-21T10:30:00Z",
+         *           "currency": "INR",
+         *           "destination_vpa": "jo***@okaxis",
+         *           "environment": "sandbox",
+         *           "host_id": "22222222-2222-4222-8222-222222222222",
+         *           "id": "11111111-1111-4111-8111-111111111111",
+         *           "last_checked_at": "2026-12-21T11:00:01Z",
+         *           "processing_started_at": "2026-12-21T11:00:00Z",
+         *           "provider_status": "PENDING",
+         *           "provider_status_code": "SENT_TO_BANK",
+         *           "reviewed_at": "2026-12-21T11:00:00Z",
+         *           "reviewed_by_admin_id": "44444444-4444-4444-8444-444444444444",
+         *           "status": "PROCESSING",
+         *           "transfer_id": "hp0123456789abcdef0123456789abcdef",
+         *           "updated_at": "2026-12-21T11:00:01Z",
+         *           "user_id": "33333333-3333-4333-8333-333333333333",
+         *           "vpa": "john@okaxis"
+         *         }
+         *       ],
+         *       "pagination": {
+         *         "page": 1,
+         *         "page_size": 20,
+         *         "total": 1,
+         *         "total_pages": 1
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminPayoutListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: components["schemas"]["AdminPayoutData"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /**
+         * AdminPayoutResponse
+         * @example {
+         *       "data": {
+         *         "amount_inr": "750.00",
+         *         "amount_paise": 75000,
+         *         "beneficiary_name": "JOHN DOE",
+         *         "cf_transfer_id": "123456",
+         *         "created_at": "2026-12-21T10:30:00Z",
+         *         "currency": "INR",
+         *         "destination_vpa": "jo***@okaxis",
+         *         "environment": "sandbox",
+         *         "host_id": "22222222-2222-4222-8222-222222222222",
+         *         "id": "11111111-1111-4111-8111-111111111111",
+         *         "last_checked_at": "2026-12-21T11:00:01Z",
+         *         "processing_started_at": "2026-12-21T11:00:00Z",
+         *         "provider_status": "PENDING",
+         *         "provider_status_code": "SENT_TO_BANK",
+         *         "reviewed_at": "2026-12-21T11:00:00Z",
+         *         "reviewed_by_admin_id": "44444444-4444-4444-8444-444444444444",
+         *         "status": "PROCESSING",
+         *         "transfer_id": "hp0123456789abcdef0123456789abcdef",
+         *         "updated_at": "2026-12-21T11:00:01Z",
+         *         "user_id": "33333333-3333-4333-8333-333333333333",
+         *         "vpa": "john@okaxis"
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminPayoutResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminPayoutData"];
         };
         /**
          * AdminPublic
@@ -4815,11 +5314,9 @@ export interface components {
          * HostCreate
          * @description Data required to create a Host profile.
          * @example {
-         *       "audio_coins_per_minute": 10,
          *       "audio_enabled": true,
          *       "display_name": "Alex",
          *       "profile_picture": "https://example.com/alex.png",
-         *       "video_coins_per_minute": 20,
          *       "video_enabled": true
          *     }
          */
@@ -4848,31 +5345,395 @@ export interface components {
             video_enabled: boolean;
             /**
              * Audio Coins Per Minute
-             * @description Optional audio call price in coins per minute; required before an audio call can start.
+             * @deprecated
+             * @description Deprecated and ignored: call prices are global (see GET /api/v1/pricing).
              */
             audio_coins_per_minute?: number | null;
             /**
              * Video Coins Per Minute
-             * @description Optional video call price in coins per minute; required before a video call can start.
+             * @deprecated
+             * @description Deprecated and ignored: call prices are global (see GET /api/v1/pricing).
              */
             video_coins_per_minute?: number | null;
         };
+        /**
+         * HostEarningEntriesResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "amount_inr": "5.00",
+         *           "amount_paise": 500,
+         *           "available_at": "2026-12-28T10:00:00Z",
+         *           "billing_interval": 0,
+         *           "call_id": "66666666-6666-4666-8666-666666666666",
+         *           "coins_earned": 5,
+         *           "created_at": "2026-12-21T10:00:00Z",
+         *           "id": "55555555-5555-4555-8555-555555555555",
+         *           "state": "on_hold"
+         *         }
+         *       ],
+         *       "pagination": {
+         *         "page": 1,
+         *         "page_size": 20,
+         *         "total": 1,
+         *         "total_pages": 1
+         *       },
+         *       "success": true
+         *     }
+         */
+        HostEarningEntriesResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: components["schemas"]["HostEarningEntry"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /** HostEarningEntry */
+        HostEarningEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Call Id
+             * Format: uuid
+             */
+            call_id: string;
+            /**
+             * Billing Interval
+             * @description Zero-based billed minute of the call.
+             */
+            billing_interval: number;
+            /**
+             * Coins Earned
+             * @description Legacy coin share.
+             */
+            coins_earned: number;
+            /** Amount Paise */
+            amount_paise: number;
+            /** Amount Inr */
+            amount_inr: string;
+            /**
+             * State
+             * @description on_hold until available_at; reversed never counts.
+             * @enum {string}
+             */
+            state: "on_hold" | "available" | "reversed";
+            /**
+             * Available At
+             * Format: date-time
+             */
+            available_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** HostEarningsData */
         HostEarningsData: {
-            /** Total Earned Coins */
+            /**
+             * Total Earned Coins
+             * @description Legacy: host share in coins, all time.
+             */
             total_earned_coins: number;
-            /** Available Coins */
+            /**
+             * Available Coins
+             * @description Legacy: withdrawable balance expressed in coins.
+             */
             available_coins: number;
-            /** Pending Coins */
+            /**
+             * Pending Coins
+             * @description Legacy: coins still in the hold period.
+             */
             pending_coins: number;
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Total Earned Paise
+             * @description All-time host earnings in paise (1/100 rupee).
+             */
+            total_earned_paise: number;
+            /**
+             * On Hold Paise
+             * @description Earnings still inside the hold period.
+             */
+            on_hold_paise: number;
+            /**
+             * Available Paise
+             * @description Withdrawable now: matured earnings minus open and paid payouts.
+             */
+            available_paise: number;
+            /**
+             * In Payout Paise
+             * @description Held by payouts awaiting approval or being transferred.
+             */
+            in_payout_paise: number;
+            /**
+             * Withdrawn Paise
+             * @description Paid out to the host.
+             */
+            withdrawn_paise: number;
+            /** Total Earned Inr */
+            total_earned_inr: string;
+            /** On Hold Inr */
+            on_hold_inr: string;
+            /** Available Inr */
+            available_inr: string;
+            /** In Payout Inr */
+            in_payout_inr: string;
+            /** Withdrawn Inr */
+            withdrawn_inr: string;
+            /**
+             * Earnings Hold Days
+             * @description Days after a call before its earnings can be withdrawn.
+             */
+            earnings_hold_days: number;
+            /**
+             * Payout Minimum Inr
+             * @description Smallest payout a host can request.
+             */
+            payout_minimum_inr: string;
+        };
+        /** HostEarningsDetailData */
+        HostEarningsDetailData: {
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Available Paise
+             * @description Withdrawable now.
+             */
+            available_paise: number;
+            /** Available Inr */
+            available_inr: string;
+            /**
+             * On Hold Paise
+             * @description Earned but still inside the hold period.
+             */
+            on_hold_paise: number;
+            /** On Hold Inr */
+            on_hold_inr: string;
+            /**
+             * In Payout Paise
+             * @description Held by a payout awaiting approval or being transferred.
+             */
+            in_payout_paise: number;
+            /** In Payout Inr */
+            in_payout_inr: string;
+            /** Withdrawn Paise */
+            withdrawn_paise: number;
+            /** Withdrawn Inr */
+            withdrawn_inr: string;
+            /** Minimum Paise */
+            minimum_paise: number;
+            /** Minimum Inr */
+            minimum_inr: string;
+            /** Maximum Paise */
+            maximum_paise: number;
+            /** Maximum Inr */
+            maximum_inr: string;
+            /** Earnings Hold Days */
+            earnings_hold_days: number;
+            /**
+             * Kyc Status
+             * @description VERIFIED is required to request a payout.
+             */
+            kyc_status: string;
+            /**
+             * Destination Vpa
+             * @description Masked verified UPI ID payouts go to.
+             */
+            destination_vpa: string | null;
+            /** Can Request */
+            can_request: boolean;
+            /**
+             * Blocked Reason
+             * @description Why a payout cannot be requested right now.
+             */
+            blocked_reason: ("PAYOUTS_DISABLED" | "KYC_REQUIRED" | "PAYOUT_IN_PROGRESS" | "BELOW_MINIMUM") | null;
+            open_payout: components["schemas"]["PayoutData"] | null;
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Total Earned Paise
+             * @description Everything earned, reversed earnings excluded.
+             */
+            total_earned_paise: number;
+            /** Total Earned Inr */
+            total_earned_inr: string;
+            /** Last Earned At */
+            last_earned_at: string | null;
+        };
+        /**
+         * HostEarningsDetailResponse
+         * @example {
+         *       "data": {
+         *         "available_inr": "755.00",
+         *         "available_paise": 75500,
+         *         "blocked_reason": "PAYOUT_IN_PROGRESS",
+         *         "can_request": false,
+         *         "currency": "INR",
+         *         "destination_vpa": "as***@okaxis",
+         *         "display_name": "Asha",
+         *         "earnings_hold_days": 7,
+         *         "email": "asha@example.com",
+         *         "host_id": "22222222-2222-4222-8222-222222222222",
+         *         "in_payout_inr": "450.00",
+         *         "in_payout_paise": 45000,
+         *         "kyc_status": "VERIFIED",
+         *         "last_earned_at": "2026-12-21T10:00:00Z",
+         *         "maximum_inr": "100000.00",
+         *         "maximum_paise": 10000000,
+         *         "minimum_inr": "500.00",
+         *         "minimum_paise": 50000,
+         *         "name": "Asha Nair",
+         *         "on_hold_inr": "120.00",
+         *         "on_hold_paise": 12000,
+         *         "total_earned_inr": "1825.00",
+         *         "total_earned_paise": 182500,
+         *         "user_id": "33333333-3333-4333-8333-333333333333",
+         *         "withdrawn_inr": "500.00",
+         *         "withdrawn_paise": 50000
+         *       },
+         *       "success": true
+         *     }
+         */
+        HostEarningsDetailResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["HostEarningsDetailData"];
+        };
+        /** HostEarningsListData */
+        HostEarningsListData: {
+            /** Items */
+            items: components["schemas"]["HostEarningsRow"][];
+            totals: components["schemas"]["HostEarningsTotals"];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /**
+         * HostEarningsListResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "available": {
+         *               "inr": "755.00",
+         *               "paise": 75500
+         *             },
+         *             "display_name": "Asha",
+         *             "email": "asha@example.com",
+         *             "host_id": "22222222-2222-4222-8222-222222222222",
+         *             "in_payout": {
+         *               "inr": "450.00",
+         *               "paise": 45000
+         *             },
+         *             "last_earned_at": "2026-12-21T10:00:00Z",
+         *             "name": "Asha Nair",
+         *             "on_hold": {
+         *               "inr": "120.00",
+         *               "paise": 12000
+         *             },
+         *             "total_earned": {
+         *               "inr": "1825.00",
+         *               "paise": 182500
+         *             },
+         *             "user_id": "33333333-3333-4333-8333-333333333333",
+         *             "withdrawn": {
+         *               "inr": "500.00",
+         *               "paise": 50000
+         *             }
+         *           }
+         *         ],
+         *         "pagination": {
+         *           "page": 1,
+         *           "page_size": 20,
+         *           "total": 1,
+         *           "total_pages": 1
+         *         },
+         *         "totals": {
+         *           "available": {
+         *             "inr": "755.00",
+         *             "paise": 75500
+         *           },
+         *           "hosts": 1,
+         *           "in_payout": {
+         *             "inr": "450.00",
+         *             "paise": 45000
+         *           },
+         *           "on_hold": {
+         *             "inr": "120.00",
+         *             "paise": 12000
+         *           },
+         *           "total_earned": {
+         *             "inr": "1825.00",
+         *             "paise": 182500
+         *           },
+         *           "withdrawn": {
+         *             "inr": "500.00",
+         *             "paise": 50000
+         *           }
+         *         }
+         *       },
+         *       "success": true
+         *     }
+         */
+        HostEarningsListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["HostEarningsListData"];
         };
         /**
          * HostEarningsResponse
          * @example {
          *       "data": {
-         *         "available_coins": 1200,
+         *         "available_coins": 600,
+         *         "available_inr": "600.00",
+         *         "available_paise": 60000,
+         *         "currency": "INR",
+         *         "earnings_hold_days": 7,
+         *         "in_payout_inr": "0.00",
+         *         "in_payout_paise": 0,
+         *         "on_hold_inr": "300.00",
+         *         "on_hold_paise": 30000,
+         *         "payout_minimum_inr": "500.00",
          *         "pending_coins": 300,
-         *         "total_earned_coins": 1500
+         *         "total_earned_coins": 1500,
+         *         "total_earned_inr": "1500.00",
+         *         "total_earned_paise": 150000,
+         *         "withdrawn_inr": "600.00",
+         *         "withdrawn_paise": 60000
          *       },
          *       "success": true
          *     }
@@ -4884,6 +5745,51 @@ export interface components {
              */
             success: boolean;
             data: components["schemas"]["HostEarningsData"];
+        };
+        /** HostEarningsRow */
+        HostEarningsRow: {
+            /**
+             * Host Id
+             * Format: uuid
+             */
+            host_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             * @description App user ID of the host; use it for the other host-earnings routes.
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /** @description Everything earned, reversed earnings excluded. */
+            total_earned: components["schemas"]["Money"];
+            /** @description Earned but still inside the hold period. */
+            on_hold: components["schemas"]["Money"];
+            /** @description Withdrawable now: past the hold, minus open and paid payouts. */
+            available: components["schemas"]["Money"];
+            /** @description Held by payouts awaiting approval or being transferred. */
+            in_payout: components["schemas"]["Money"];
+            /** @description Paid out. */
+            withdrawn: components["schemas"]["Money"];
+            /** Last Earned At */
+            last_earned_at: string | null;
+        };
+        /** HostEarningsTotals */
+        HostEarningsTotals: {
+            /**
+             * Hosts
+             * @description Hosts matching the search.
+             */
+            hosts: number;
+            total_earned: components["schemas"]["Money"];
+            on_hold: components["schemas"]["Money"];
+            available: components["schemas"]["Money"];
+            in_payout: components["schemas"]["Money"];
+            withdrawn: components["schemas"]["Money"];
         };
         /** HostPresenceData */
         HostPresenceData: {
@@ -5196,8 +6102,8 @@ export interface components {
          * HostUpdate
          * @description Optional fields for updating a Host profile.
          * @example {
-         *       "audio_coins_per_minute": 10,
-         *       "display_name": "Alex"
+         *       "display_name": "Alex",
+         *       "video_enabled": true
          *     }
          */
         HostUpdate: {
@@ -5223,12 +6129,14 @@ export interface components {
             video_enabled?: boolean | null;
             /**
              * Audio Coins Per Minute
-             * @description Set the audio rate in coins per minute; a positive integer when provided.
+             * @deprecated
+             * @description Deprecated and ignored: call prices are global (see GET /api/v1/pricing).
              */
             audio_coins_per_minute?: number | null;
             /**
              * Video Coins Per Minute
-             * @description Set the video rate in coins per minute; a positive integer when provided.
+             * @deprecated
+             * @description Deprecated and ignored: call prices are global (see GET /api/v1/pricing).
              */
             video_coins_per_minute?: number | null;
         };
@@ -5505,6 +6413,19 @@ export interface components {
          * @enum {string}
          */
         ModerationAction: "dismiss" | "warning" | "temporary_suspension" | "permanent_deactivation" | "close";
+        /** Money */
+        Money: {
+            /**
+             * Paise
+             * @description Exact amount in paise.
+             */
+            paise: number;
+            /**
+             * Inr
+             * @description Same amount in rupees, two decimals.
+             */
+            inr: string;
+        };
         /** MyReferralData */
         MyReferralData: {
             /** Referral Code */
@@ -5850,6 +6771,17 @@ export interface components {
             /** Matching Rules */
             matching_rules: components["schemas"]["OfferRuleMatchData"][];
         };
+        /** Pagination */
+        Pagination: {
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+            /** Total Pages */
+            total_pages: number;
+        };
         /** PaginationData */
         PaginationData: {
             /** Page */
@@ -5973,6 +6905,260 @@ export interface components {
              * @description Replacement admin password.
              */
             password: string;
+        };
+        /**
+         * PayoutCreateRequest
+         * @example {
+         *       "amount_inr": "750.00"
+         *     }
+         * @example {}
+         */
+        PayoutCreateRequest: {
+            /**
+             * Amount Inr
+             * @description Rupees to withdraw (up to 2 decimals). Omit to withdraw the whole available balance.
+             */
+            amount_inr?: number | string | null;
+        };
+        /** PayoutData */
+        PayoutData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @description PENDING_APPROVAL, PROCESSING, PAID, FAILED, REJECTED, CANCELLED or REVERSED.
+             * @enum {string}
+             */
+            status: "PENDING_APPROVAL" | "PROCESSING" | "PAID" | "FAILED" | "REJECTED" | "CANCELLED" | "REVERSED";
+            /** Amount Paise */
+            amount_paise: number;
+            /** Amount Inr */
+            amount_inr: string;
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Destination Vpa
+             * @description Masked UPI ID the money is sent to.
+             */
+            destination_vpa: string | null;
+            /**
+             * Utr
+             * @description Bank reference once Cashfree reports one.
+             */
+            utr: string | null;
+            /**
+             * Failure Reason
+             * @description Cashfree status code when the transfer failed or was reversed.
+             */
+            failure_reason: string | null;
+            /**
+             * Rejection Reason
+             * @description Admin's reason when rejected.
+             */
+            rejection_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Processing Started At */
+            processing_started_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PayoutErrorResponse
+         * @example {
+         *       "detail": "A payout is already in progress."
+         *     }
+         */
+        PayoutErrorResponse: {
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * PayoutListResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "amount_inr": "750.00",
+         *           "amount_paise": 75000,
+         *           "created_at": "2026-12-21T10:30:00Z",
+         *           "currency": "INR",
+         *           "destination_vpa": "jo***@okaxis",
+         *           "id": "11111111-1111-4111-8111-111111111111",
+         *           "processing_started_at": "2026-12-21T11:00:00Z",
+         *           "reviewed_at": "2026-12-21T11:00:00Z",
+         *           "status": "PROCESSING",
+         *           "updated_at": "2026-12-21T11:00:01Z"
+         *         }
+         *       ],
+         *       "pagination": {
+         *         "page": 1,
+         *         "page_size": 20,
+         *         "total": 1,
+         *         "total_pages": 1
+         *       },
+         *       "success": true
+         *     }
+         */
+        PayoutListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: components["schemas"]["PayoutData"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /** PayoutOverviewData */
+        PayoutOverviewData: {
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Available Paise
+             * @description Withdrawable now.
+             */
+            available_paise: number;
+            /** Available Inr */
+            available_inr: string;
+            /**
+             * On Hold Paise
+             * @description Earned but still inside the hold period.
+             */
+            on_hold_paise: number;
+            /** On Hold Inr */
+            on_hold_inr: string;
+            /**
+             * In Payout Paise
+             * @description Held by a payout awaiting approval or being transferred.
+             */
+            in_payout_paise: number;
+            /** In Payout Inr */
+            in_payout_inr: string;
+            /** Withdrawn Paise */
+            withdrawn_paise: number;
+            /** Withdrawn Inr */
+            withdrawn_inr: string;
+            /** Minimum Paise */
+            minimum_paise: number;
+            /** Minimum Inr */
+            minimum_inr: string;
+            /** Maximum Paise */
+            maximum_paise: number;
+            /** Maximum Inr */
+            maximum_inr: string;
+            /** Earnings Hold Days */
+            earnings_hold_days: number;
+            /**
+             * Kyc Status
+             * @description VERIFIED is required to request a payout.
+             */
+            kyc_status: string;
+            /**
+             * Destination Vpa
+             * @description Masked verified UPI ID payouts go to.
+             */
+            destination_vpa: string | null;
+            /** Can Request */
+            can_request: boolean;
+            /**
+             * Blocked Reason
+             * @description Why a payout cannot be requested right now.
+             */
+            blocked_reason: ("PAYOUTS_DISABLED" | "KYC_REQUIRED" | "PAYOUT_IN_PROGRESS" | "BELOW_MINIMUM") | null;
+            open_payout: components["schemas"]["PayoutData"] | null;
+        };
+        /**
+         * PayoutOverviewResponse
+         * @example {
+         *       "data": {
+         *         "available_inr": "750.00",
+         *         "available_paise": 75000,
+         *         "can_request": true,
+         *         "currency": "INR",
+         *         "destination_vpa": "jo***@okaxis",
+         *         "earnings_hold_days": 7,
+         *         "in_payout_inr": "0.00",
+         *         "in_payout_paise": 0,
+         *         "kyc_status": "VERIFIED",
+         *         "maximum_inr": "100000.00",
+         *         "maximum_paise": 10000000,
+         *         "minimum_inr": "500.00",
+         *         "minimum_paise": 50000,
+         *         "on_hold_inr": "120.00",
+         *         "on_hold_paise": 12000,
+         *         "withdrawn_inr": "500.00",
+         *         "withdrawn_paise": 50000
+         *       },
+         *       "success": true
+         *     }
+         */
+        PayoutOverviewResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["PayoutOverviewData"];
+        };
+        /**
+         * PayoutRejectRequest
+         * @example {
+         *       "reason": "UPI name does not match the host's PAN."
+         *     }
+         */
+        PayoutRejectRequest: {
+            /**
+             * Reason
+             * @description Shown to the host.
+             */
+            reason: string;
+        };
+        /**
+         * PayoutResponse
+         * @example {
+         *       "data": {
+         *         "amount_inr": "750.00",
+         *         "amount_paise": 75000,
+         *         "created_at": "2026-12-21T10:30:00Z",
+         *         "currency": "INR",
+         *         "destination_vpa": "jo***@okaxis",
+         *         "id": "11111111-1111-4111-8111-111111111111",
+         *         "processing_started_at": "2026-12-21T11:00:00Z",
+         *         "reviewed_at": "2026-12-21T11:00:00Z",
+         *         "status": "PROCESSING",
+         *         "updated_at": "2026-12-21T11:00:01Z"
+         *       },
+         *       "success": true
+         *     }
+         */
+        PayoutResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["PayoutData"];
         };
         /** PersonalizedOfferData */
         PersonalizedOfferData: {
@@ -6211,6 +7397,80 @@ export interface components {
             /** Message */
             message: string;
             data: components["schemas"]["PersonalizedOfferData"];
+        };
+        /** PricingData */
+        PricingData: {
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Coin Value Inr
+             * @description Rupee value of one coin.
+             */
+            coin_value_inr: string;
+            /**
+             * Audio Coins Per Minute
+             * @description Audio call price per minute, same for every host.
+             */
+            audio_coins_per_minute: number;
+            /**
+             * Video Coins Per Minute
+             * @description Video call price per minute, same for every host.
+             */
+            video_coins_per_minute: number;
+            /** Audio Inr Per Minute */
+            audio_inr_per_minute: string;
+            /** Video Inr Per Minute */
+            video_inr_per_minute: string;
+            /**
+             * Host Earnings Percent
+             * @description Hosts only: share of each minute credited to the host.
+             */
+            host_earnings_percent?: number | null;
+            /**
+             * Audio Host Inr Per Minute
+             * @description Hosts only: rupees a host earns per audio minute.
+             */
+            audio_host_inr_per_minute?: string | null;
+            /**
+             * Video Host Inr Per Minute
+             * @description Hosts only: rupees a host earns per video minute.
+             */
+            video_host_inr_per_minute?: string | null;
+            /**
+             * Earnings Hold Days
+             * @description Hosts only: days before earnings can be withdrawn.
+             */
+            earnings_hold_days?: number | null;
+        };
+        /**
+         * PricingResponse
+         * @example {
+         *       "data": {
+         *         "audio_coins_per_minute": 10,
+         *         "audio_host_inr_per_minute": "5.00",
+         *         "audio_inr_per_minute": "10.00",
+         *         "coin_value_inr": "1.00",
+         *         "currency": "INR",
+         *         "earnings_hold_days": 7,
+         *         "host_earnings_percent": 50,
+         *         "video_coins_per_minute": 20,
+         *         "video_host_inr_per_minute": "10.00",
+         *         "video_inr_per_minute": "20.00"
+         *       },
+         *       "success": true
+         *     }
+         */
+        PricingResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["PricingData"];
         };
         /**
          * ProfileData
@@ -7829,6 +9089,19 @@ export interface components {
              * @description Seconds to wait, for rate_limited.
              */
             retry_after?: number | null;
+        };
+        /**
+         * WebhookAckResponse
+         * @example {
+         *       "success": true
+         *     }
+         */
+        WebhookAckResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
         };
     };
     responses: never;
@@ -14579,6 +15852,1014 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TurnErrorResponse"];
                 };
+            };
+        };
+    };
+    get_pricing_api_v1_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingResponse"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    payout_overview_api_v1_hosts_me_payouts_overview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOverviewResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can use payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    list_my_payouts_api_v1_hosts_me_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Payouts per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutListResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can use payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    request_payout_api_v1_hosts_me_payouts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can use payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description KYC not verified, a payout is already open, or the payout is in the wrong state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Amount below the minimum, above the maximum or above the available balance. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_payout_api_v1_hosts_me_payouts__payout_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can use payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_my_payout_api_v1_hosts_me_payouts__payout_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can use payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description KYC not verified, a payout is already open, or the payout is in the wrong state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payouts_api_v1_admin_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description Only payouts in this status, e.g. PENDING_APPROVAL. */
+                status?: ("PENDING_APPROVAL" | "PROCESSING" | "PAID" | "FAILED" | "REJECTED" | "CANCELLED" | "REVERSED") | null;
+                /** @description Only this host's payouts. */
+                host_id?: string | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Payouts per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutListResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read or payouts.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    get_payout_api_v1_admin_payouts__payout_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read or payouts.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_payout_api_v1_admin_payouts__payout_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read or payouts.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description KYC not verified, a payout is already open, or the payout is in the wrong state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_payout_api_v1_admin_payouts__payout_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read or payouts.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description KYC not verified, a payout is already open, or the payout is in the wrong state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_payout_api_v1_admin_payouts__payout_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Payout ID. */
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read or payouts.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Payouts are disabled or temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    list_host_earnings_api_v1_admin_host_earnings_get: {
+        parameters: {
+            query?: {
+                /** @description Match host name, email, display name or exact user ID. */
+                search?: string | null;
+                /** @description Sort by one of: available, total_earned, on_hold, in_payout, withdrawn, last_earned_at. */
+                sort?: "available" | "total_earned" | "on_hold" | "in_payout" | "withdrawn" | "last_earned_at";
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Hosts per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostEarningsListResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing payouts.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Earnings storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    get_host_earnings_api_v1_admin_host_earnings__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description App user ID of the host. */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostEarningsDetailResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing payouts.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No host profile for this user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Earnings storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    list_host_earning_entries_api_v1_admin_host_earnings__user_id__entries_get: {
+        parameters: {
+            query?: {
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Entries per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description App user ID of the host. */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostEarningEntriesResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing payouts.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No host profile for this user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Earnings storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    cashfree_payout_webhook_api_v1_webhooks_cashfree_payouts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event accepted (or ignored when not a transfer event). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckResponse"];
+                };
+            };
+            /** @description Missing or invalid webhook signature. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage unavailable; Cashfree will retry. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

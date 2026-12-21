@@ -26,16 +26,17 @@ export const BACKEND_PERMISSIONS = [
   'offers.read',
   'offers.manage',
   'kyc_documents.read',
+  'payouts.read',
+  'payouts.manage',
 ] as const;
 
 /**
  * Panel-only grants for sections the backend does not guard with a permission yet.
  * They only decide what the UI shows; the server still decides what succeeds.
- * - payouts.view: the Payouts placeholder page (super_admin and finance, per the payout plan).
  * - reports.view: Reports moderation, behind the `reports` flag. Mirrors the role suggestion in
  *   BACKEND_GAPS.md #2/#3 until the backend adds reports.read / reports.moderate.
  */
-export const UI_PERMISSIONS = ['payouts.view', 'reports.view'] as const;
+export const UI_PERMISSIONS = ['reports.view'] as const;
 
 export type Permission = (typeof BACKEND_PERMISSIONS)[number] | (typeof UI_PERMISSIONS)[number];
 
@@ -55,17 +56,19 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'offers.read',
     'offers.manage',
     'kyc_documents.read',
+    'payouts.read',
+    'payouts.manage',
   ],
   admin: [],
   support: ['users.block'],
-  finance: ['wallets.adjust', 'offers.read'],
+  finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage'],
 };
 
 const UI_GRANTS: Record<Role, readonly Permission[]> = {
-  super_admin: ['payouts.view', 'reports.view'],
+  super_admin: ['reports.view'],
   admin: [],
   support: ['reports.view'],
-  finance: ['payouts.view'],
+  finance: [],
 };
 
 export function isRole(value: string | null | undefined): value is Role {
@@ -108,6 +111,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'offers.read': 'See offer analytics, settings, rules, campaigns and user offers',
   'offers.manage': 'Change offer settings, rules and campaigns, and generate offers',
   'kyc_documents.read': "See a host's KYC verification details and view their PAN card",
-  'payouts.view': 'See the host payouts section (coming soon)',
+  'payouts.read': 'See host earnings and payout requests',
+  'payouts.manage': 'Approve (sends money) or reject host payout requests, and re-check transfers',
   'reports.view': 'See report moderation (needs a backend update)',
 };

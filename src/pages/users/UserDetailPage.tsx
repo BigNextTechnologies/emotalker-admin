@@ -19,6 +19,7 @@ import { languageLabel } from '@/lib/language';
 import { cn, initials, UUID_RE } from '@/lib/utils';
 import { UserActions } from './UserActions';
 import { UserCallsTab, UserReportsTab, UserTransactionsTab } from './UserActivity';
+import { UserHostEarningsCard } from './UserHostEarningsCard';
 import { UserKycCard } from './UserKycCard';
 import { UserOffersCard } from './UserOffersCard';
 
@@ -207,6 +208,12 @@ export function UserDetailPage() {
       {can('kyc_documents.read') && (
         <div className="mb-4">
           <UserKycCard userId={user.id} />
+        </div>
+      )}
+
+      {can('payouts.read') && (
+        <div className="mb-4 empty:hidden">
+          <UserHostEarningsCard userId={user.id} />
         </div>
       )}
 

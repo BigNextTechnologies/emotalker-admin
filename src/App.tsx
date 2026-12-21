@@ -64,7 +64,7 @@ export function buildRoutes(queryClient: QueryClient): RouteObject[] {
             ...(features.reports
               ? [{ path: 'reports', element: <RequirePermission anyOf={['reports.view']}>{lazyEl(<ReportsPage />)}</RequirePermission> }]
               : []),
-            { path: 'payouts', element: <RequirePermission anyOf={['payouts.view']}><PayoutsPage /></RequirePermission> },
+            { path: 'payouts', element: <RequirePermission anyOf={['payouts.read']}><PayoutsPage /></RequirePermission> },
             { path: 'me', element: <MyAccountPage /> },
             { path: '*', element: <NotFoundPage /> },
           ],
