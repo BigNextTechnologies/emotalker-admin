@@ -2,6 +2,7 @@ import { http, HttpResponse, type DefaultBodyType, type StrictRequest } from 'ms
 import { hasPermission, type Permission } from '@/auth/permissions';
 import type { MockDb } from './db';
 import { mockPanPdf } from './data';
+import { referralHandlers } from './referrals';
 
 const A = '*/api/v1/admin';
 
@@ -109,6 +110,7 @@ export function createHandlers(db: MockDb) {
   }
 
   return [
+    ...referralHandlers(db.referrals, auth, audit),
     // ---- auth
     http.post(`${A}/auth/login`, async ({ request }) => {
       const body = (await request.json()) as { email?: string; password?: string };

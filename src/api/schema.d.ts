@@ -97,7 +97,7 @@ export interface paths {
         put?: never;
         /**
          * Sign In or Register with Google
-         * @description Verifies a Google ID token, finds or creates the TalkBee account, and returns a Bearer access/refresh token pair. A new account returns HTTP 201; an existing account returns HTTP 200. No TalkBee Bearer token is required for this operation.
+         * @description Verifies a Google ID token, finds or creates the TalkBee account, and returns a Bearer access/refresh token pair. A new account returns HTTP 201; an existing account returns HTTP 200. A new account may receive the first-registration bonus (global default, or the campaign named by campaign_code); registration_bonus describes it when this request credited it. No TalkBee Bearer token is required for this operation.
          */
         post: operations["google_login_api_v1_auth_google_post"];
         delete?: never;
@@ -1239,7 +1239,7 @@ export interface paths {
         };
         /**
          * Get My Wallet Balance
-         * @description Returns the wallet ID, owner ID, and integer coin balance for the authenticated user. If no wallet exists, an empty zero-balance wallet is created atomically; existing balances are never changed.
+         * @description Returns the wallet ID, owner ID, and integer coin balance for the authenticated user, split into promotional (bonus) and purchased coins; promotional coins are spent first and expire. If no wallet exists, an empty zero-balance wallet is created atomically; existing balances are never changed.
          *
          *     Request body: none.
          *
@@ -1270,6 +1270,26 @@ export interface paths {
          *     Authentication: Bearer access token required.
          */
         get: operations["list_wallet_transactions_api_v1_wallet_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallet/bonus-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Bonus Coins
+         * @description Lists promotional bonus coins credited to the authenticated user, newest first: the registration bonus with its amount, remaining, spent and expired coins, expiry, campaign and wallet ledger entry. Requires a Bearer access token. Request body: none.
+         */
+        get: operations["list_bonus_history_api_v1_wallet_bonus_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1604,6 +1624,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/marketing/bonus-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List registration bonus configurations
+         * @description Returns the global default registration bonus first, then campaign-specific bonuses newest first, with status, limits, counters and remaining allocation. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["list_bonus_config_api_v1_admin_marketing_bonus_config_get"];
+        put?: never;
+        /**
+         * Create a campaign registration bonus
+         * @description Creates a campaign-specific registration bonus that overrides the global default for new users whose install referrer carries this campaign code. The global default already exists; change it with PATCH. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["create_bonus_config_api_v1_admin_marketing_bonus_config_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/bonus-config/{config_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a registration bonus configuration
+         * @description Changes only the fields sent, for the global default or a campaign: amount, enable/disable, dates, limits, validity, minimum app version and texts. Applies to bonuses credited afterwards; bonuses already credited keep their amount and expiry. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        patch: operations["update_bonus_config_api_v1_admin_marketing_bonus_config__config_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/bonus-analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registration bonus analytics
+         * @description Real totals from bonus grants and coin purchases, for bonuses credited in the optional period: bonuses, coins credited, spent, expired and outstanding, recipients, recipients who later paid and their revenue, per-campaign figures with remaining allocation, and credits per UTC day (last 30 days when no period is given; at most 366 days). Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["get_bonus_analytics_api_v1_admin_marketing_bonus_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/bonus-analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registration bonus analytics for one campaign
+         * @description Totals for one bonus configuration (campaign or global default) in the optional period, with remaining allocation and credits per UTC day. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["get_campaign_bonus_analytics_api_v1_admin_marketing_campaigns__campaign_id__bonus_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/kyc/users/{user_id}": {
         parameters: {
             query?: never;
@@ -1758,6 +1862,270 @@ export interface paths {
          *     Authentication: Bearer access token required.
          */
         post: operations["claim_my_referral_referrals_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my Refer & Earn overview
+         * @description Returns the authenticated user's referral code and share link, the current reward amounts and qualification rule set by admins, the user's referral statistics, and whether this account may still enter a friend's code. Request body: none. Bearer access token required.
+         */
+        get: operations["get_my_program_api_v1_referrals_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my referral history
+         * @description Lists referrals the authenticated user made or was invited by, newest first, with a simple status (pending, qualified, rewarded, rejected, expired), the other person's first name only and the coins this user earned. Request body: none. Bearer access token required.
+         */
+        get: operations["get_history_api_v1_referrals_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a friend's referral code
+         * @description Checks whether a code belongs to another active user. When valid it returns the owner's first name so the user can confirm the right friend. Never attributes a referral or credits coins. Request body: referral_code. Bearer access token required; rate limited per user.
+         */
+        post: operations["validate_code_api_v1_referrals_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter a friend's referral code
+         * @description Links this newly registered account to the friend who invited it, during the claim window after signup. Coins are not credited here: both users are rewarded once the account completes the qualifying activity set by admins. Request body: referral_code. Bearer access token required.
+         */
+        post: operations["claim_code_api_v1_referrals_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/share-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that I shared my referral link
+         * @description Records a share of the user's own link for the admin funnel (WhatsApp, copy, system share or other). Analytics only: it never affects rewards. Request body: channel. Bearer access token required; rate limited per user.
+         */
+        post: operations["record_share_api_v1_referrals_share_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/link-opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a referral link click (Worker only)
+         * @description Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Request body: referral_code.
+         */
+        post: operations["link_opened_api_v1_referrals_link_opened_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get referral program settings
+         * @description Returns reward amounts, qualification rule, limits, windows and campaign dates currently used by the referral program. Requires a Bearer access token for an admin with referrals.read. Request body: none.
+         */
+        get: operations["get_settings_api_v1_admin_referrals_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update referral program settings
+         * @description Changes only the fields sent. New amounts apply to rewards credited from now on; the claim window applies to new signups. Turning the program off stops new referrals but lets existing ones qualify. Every change is audited. Requires a Bearer access token for an admin with referrals.manage.
+         */
+        patch: operations["update_settings_api_v1_admin_referrals_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Referral funnel and performance
+         * @description Funnel counts (links created, shared, opened, install attributions, registrations, qualified, rewarded, rejected, expired), coins awarded, a daily series and top referrers for the period. Link opens are clicks and are never counted as installs. Defaults to the last 30 days, at most 366. Requires a Bearer access token for an admin with referrals.read. Request body: none.
+         */
+        get: operations["get_stats_api_v1_admin_referrals_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List referrals
+         * @description Searchable, filterable and paginated referrals with both participants, attribution, fraud flags and coins credited. Requires a Bearer access token for an admin with referrals.read. Request body: none.
+         */
+        get: operations["list_referrals_api_v1_admin_referrals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export referrals as CSV
+         * @description Downloads up to 50,000 referrals matching the same filters as the list, as CSV with formula-safe cells. The export is audited. Requires a Bearer access token for an admin with referrals.read. Request body: none.
+         */
+        get: operations["export_referrals_api_v1_admin_referrals_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/{referral_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a referral
+         * @description Full referral record with both participants, fraud flags, credited rewards with their wallet transactions, lifecycle events and review history. Requires a Bearer access token for an admin with referrals.read. Request body: none.
+         */
+        get: operations["get_referral_api_v1_admin_referrals__referral_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/{referral_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a held referral
+         * @description Releases a qualified referral that was held for review and credits both users once, with wallet transactions. Repeating the call returns 409 and never pays again. Audited. Request body: none. Requires a Bearer access token for an admin with referrals.manage.
+         */
+        post: operations["approve_api_v1_admin_referrals__referral_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/referrals/{referral_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a referral
+         * @description Rejects a referral that has not been rewarded, so it can never pay out. Rewarded referrals cannot be rejected. The reason is internal. Audited. Request body: reason. Requires a Bearer access token for an admin with referrals.manage.
+         */
+        post: operations["reject_api_v1_admin_referrals__referral_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3589,6 +3957,295 @@ export interface components {
             last_login_at: string | null;
         };
         /**
+         * AdminReferralDetail
+         * @example {
+         *       "attribution_source": "install_referrer",
+         *       "created_at": "2026-12-01T10:00:00Z",
+         *       "events": [
+         *         {
+         *           "created_at": "2026-12-01T10:00:00Z",
+         *           "event_type": "registration_completed"
+         *         }
+         *       ],
+         *       "flag_reasons": [
+         *         "ip_velocity"
+         *       ],
+         *       "flagged": true,
+         *       "id": "11111111-1111-4111-8111-111111111111",
+         *       "qualified_at": "2026-12-02T10:00:00Z",
+         *       "referral_code": "A1B2C3D4E5",
+         *       "referred": {
+         *         "email": "asha@example.com",
+         *         "name": "Asha M",
+         *         "user_id": "33333333-3333-4333-8333-333333333333"
+         *       },
+         *       "referred_coins": 0,
+         *       "referrer": {
+         *         "email": "ravi@example.com",
+         *         "name": "Ravi K",
+         *         "user_id": "22222222-2222-4222-8222-222222222222"
+         *       },
+         *       "referrer_coins": 0,
+         *       "rewards": [],
+         *       "status": "qualified"
+         *     }
+         */
+        AdminReferralDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Referral Code */
+            referral_code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
+            referrer: components["schemas"]["AdminReferralParty"];
+            referred: components["schemas"]["AdminReferralParty"];
+            /** Attribution Source */
+            attribution_source: string | null;
+            /** Attribution Campaign */
+            attribution_campaign: string | null;
+            /** Flagged */
+            flagged: boolean;
+            /** Flag Reasons */
+            flag_reasons: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Qualified At */
+            qualified_at: string | null;
+            /** Rewarded At */
+            rewarded_at: string | null;
+            /** Rejected At */
+            rejected_at: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Expired At */
+            expired_at: string | null;
+            /** Referrer Coins */
+            referrer_coins: number;
+            /** Referred Coins */
+            referred_coins: number;
+            /** Rewards */
+            rewards: components["schemas"]["AdminReferralReward"][];
+            /** Events */
+            events: components["schemas"]["AdminReferralEvent"][];
+            /** Reviewed By Admin Id */
+            reviewed_by_admin_id: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** AdminReferralEvent */
+        AdminReferralEvent: {
+            /** Event Type */
+            event_type: string;
+            /** Channel */
+            channel: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminReferralItem */
+        AdminReferralItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Referral Code */
+            referral_code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
+            referrer: components["schemas"]["AdminReferralParty"];
+            referred: components["schemas"]["AdminReferralParty"];
+            /** Attribution Source */
+            attribution_source: string | null;
+            /** Attribution Campaign */
+            attribution_campaign: string | null;
+            /** Flagged */
+            flagged: boolean;
+            /** Flag Reasons */
+            flag_reasons: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Qualified At */
+            qualified_at: string | null;
+            /** Rewarded At */
+            rewarded_at: string | null;
+            /** Rejected At */
+            rejected_at: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Expired At */
+            expired_at: string | null;
+            /** Referrer Coins */
+            referrer_coins: number;
+            /** Referred Coins */
+            referred_coins: number;
+        };
+        /**
+         * AdminReferralList
+         * @example {
+         *       "items": [
+         *         {
+         *           "attribution_source": "install_referrer",
+         *           "created_at": "2026-12-01T10:00:00Z",
+         *           "flag_reasons": [
+         *             "ip_velocity"
+         *           ],
+         *           "flagged": true,
+         *           "id": "11111111-1111-4111-8111-111111111111",
+         *           "qualified_at": "2026-12-02T10:00:00Z",
+         *           "referral_code": "A1B2C3D4E5",
+         *           "referred": {
+         *             "email": "asha@example.com",
+         *             "name": "Asha M",
+         *             "user_id": "33333333-3333-4333-8333-333333333333"
+         *           },
+         *           "referred_coins": 0,
+         *           "referrer": {
+         *             "email": "ravi@example.com",
+         *             "name": "Ravi K",
+         *             "user_id": "22222222-2222-4222-8222-222222222222"
+         *           },
+         *           "referrer_coins": 0,
+         *           "status": "qualified"
+         *         }
+         *       ],
+         *       "limit": 25,
+         *       "page": 1,
+         *       "total": 1
+         *     }
+         */
+        AdminReferralList: {
+            /** Items */
+            items: components["schemas"]["AdminReferralItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+        };
+        /** AdminReferralParty */
+        AdminReferralParty: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+        };
+        /**
+         * AdminReferralRejectRequest
+         * @example {
+         *       "reason": "duplicate_device"
+         *     }
+         */
+        AdminReferralRejectRequest: {
+            /**
+             * Reason
+             * @description Short internal reason, stored and shown only to admins.
+             */
+            reason: string;
+        };
+        /** AdminReferralReward */
+        AdminReferralReward: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Reward Type
+             * @enum {string}
+             */
+            reward_type: "referrer" | "referred";
+            /** Coins */
+            coins: number;
+            /** Status */
+            status: string;
+            /** Wallet Transaction Id */
+            wallet_transaction_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AdminReferralStats
+         * @example {
+         *       "daily": [
+         *         {
+         *           "date": "2026-12-20",
+         *           "links_opened": 30,
+         *           "registrations": 5,
+         *           "rewarded": 2
+         *         }
+         *       ],
+         *       "date_from": "2026-11-21T00:00:00Z",
+         *       "date_to": "2026-12-21T00:00:00Z",
+         *       "funnel": {
+         *         "coins_awarded": 6000,
+         *         "expired": 10,
+         *         "held_for_review": 2,
+         *         "installs_attributed": 90,
+         *         "links_created": 120,
+         *         "links_opened": 800,
+         *         "links_shared": 300,
+         *         "qualified": 45,
+         *         "registration_to_reward_rate": 0.36,
+         *         "registrations": 110,
+         *         "rejected": 3,
+         *         "rewarded": 40
+         *       },
+         *       "top_referrers": [
+         *         {
+         *           "coins_earned": 800,
+         *           "name": "Ravi K",
+         *           "referrals": 12,
+         *           "rewarded": 8,
+         *           "user_id": "22222222-2222-4222-8222-222222222222"
+         *         }
+         *       ]
+         *     }
+         */
+        AdminReferralStats: {
+            /**
+             * Date From
+             * Format: date-time
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date-time
+             */
+            date_to: string;
+            funnel: components["schemas"]["ReferralFunnel"];
+            /** Daily */
+            daily: components["schemas"]["ReferralDailyPoint"][];
+            /** Top Referrers */
+            top_referrers: components["schemas"]["ReferralTopReferrer"][];
+        };
+        /**
          * AdminRefresh
          * @example {
          *       "refresh_token": "<admin_refresh_token>"
@@ -4242,6 +4899,706 @@ export interface components {
             /** @description Current verified Redis-backed host presence. */
             presence: components["schemas"]["HostPresenceData"];
         };
+        /**
+         * BonusAnalyticsData
+         * @example {
+         *       "by_campaign": [
+         *         {
+         *           "campaign_code": "TEA2027",
+         *           "campaign_id": "99999999-9999-4999-8999-999999999999",
+         *           "coins_distributed": 100000,
+         *           "coins_expired": 15000,
+         *           "coins_outstanding": 25000,
+         *           "coins_spent": 60000,
+         *           "is_default": false,
+         *           "name": "Tea Glass 2027",
+         *           "paying_users": 150,
+         *           "recipients": 1000,
+         *           "remaining_recipients": 9000,
+         *           "revenue_inr": "30000.00"
+         *         }
+         *       ],
+         *       "coins_expired": 20000,
+         *       "coins_outstanding": 40000,
+         *       "coins_spent": 90000,
+         *       "daily": [
+         *         {
+         *           "coins": 4000,
+         *           "date": "2027-01-02",
+         *           "recipients": 40
+         *         }
+         *       ],
+         *       "paying_users": 225,
+         *       "recipients": 1500,
+         *       "revenue_inr": "45000.00",
+         *       "total_bonuses": 1500,
+         *       "total_coins_credited": 150000
+         *     }
+         */
+        BonusAnalyticsData: {
+            /**
+             * Date From
+             * @description Start of the period (bonus credit time), if given.
+             */
+            date_from: string | null;
+            /**
+             * Date To
+             * @description End of the period, if given.
+             */
+            date_to: string | null;
+            /**
+             * Total Bonuses
+             * @description Registration bonuses credited.
+             */
+            total_bonuses: number;
+            /**
+             * Total Coins Credited
+             * @description Promotional coins credited.
+             */
+            total_coins_credited: number;
+            /**
+             * Recipients
+             * @description Distinct users credited.
+             */
+            recipients: number;
+            /**
+             * Coins Spent
+             * @description Credited coins already spent.
+             */
+            coins_spent: number;
+            /**
+             * Coins Expired
+             * @description Credited coins that expired unspent.
+             */
+            coins_expired: number;
+            /**
+             * Coins Outstanding
+             * @description Credited coins still spendable.
+             */
+            coins_outstanding: number;
+            /**
+             * Paying Users
+             * @description Recipients who later made a paid coin purchase.
+             */
+            paying_users: number;
+            /**
+             * Revenue Inr
+             * @description Revenue from recipients' paid purchases after their bonus.
+             */
+            revenue_inr: string;
+            /**
+             * By Campaign
+             * @description Per configuration, most recipients first.
+             */
+            by_campaign: components["schemas"]["CampaignBonusStats"][];
+            /**
+             * Daily
+             * @description Credits per UTC day in the period (last 30 days if no period).
+             */
+            daily: components["schemas"]["BonusDailyPoint"][];
+        };
+        /**
+         * BonusCampaignCreate
+         * @example {
+         *       "bonus_coins": 100,
+         *       "campaign_code": "TEA2027",
+         *       "description": "Welcome to EmoTalker",
+         *       "enabled": true,
+         *       "ends_at": "2027-01-31T00:00:00+05:30",
+         *       "max_recipients": 10000,
+         *       "max_total_coins": 1000000,
+         *       "min_app_version": "1.4.0",
+         *       "name": "Tea Glass 2027",
+         *       "notification_message": "Congratulations! You received {coins} free coins.",
+         *       "starts_at": "2027-01-01T00:00:00+05:30",
+         *       "validity_days": 30
+         *     }
+         */
+        BonusCampaignCreate: {
+            /**
+             * Campaign Code
+             * @description Campaign code from the QR install link (utm_campaign), e.g. TEA2027. Stored uppercase.
+             */
+            campaign_code: string;
+            /**
+             * Name
+             * @description Name shown in the admin dashboard.
+             */
+            name: string;
+            /**
+             * Enabled
+             * @description Whether new registrations attributed to this campaign receive its bonus.
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Bonus Coins
+             * @description Promotional coins credited to each new user.
+             */
+            bonus_coins: number;
+            /**
+             * Validity Days
+             * @description Days after crediting before unspent bonus coins expire.
+             * @default 30
+             */
+            validity_days: number;
+            /**
+             * Starts At
+             * @description Registrations from this time qualify; null means immediately.
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * @description Registrations before this time qualify; null means no end date.
+             */
+            ends_at?: string | null;
+            /**
+             * Max Recipients
+             * @description Most users this campaign credits; null means unlimited.
+             */
+            max_recipients?: number | null;
+            /**
+             * Max Total Coins
+             * @description Most promotional coins this campaign credits in total; null means unlimited.
+             */
+            max_total_coins?: number | null;
+            /**
+             * Min App Version
+             * @description Optional minimum app version, e.g. 1.4.0.
+             */
+            min_app_version?: string | null;
+            /**
+             * Description
+             * @description Wallet ledger description of the bonus.
+             */
+            description: string;
+            /**
+             * Notification Message
+             * @description Message shown to the user; {coins} is replaced by the amount.
+             */
+            notification_message: string;
+        };
+        /** BonusCampaignData */
+        BonusCampaignData: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Configuration ID.
+             */
+            id: string;
+            /**
+             * Bonus Type
+             * @description Bonus type; currently always registration.
+             */
+            bonus_type: string;
+            /**
+             * Campaign Code
+             * @description Campaign code, or null for the global default.
+             */
+            campaign_code: string | null;
+            /**
+             * Is Default
+             * @description True for the global default used when no campaign applies.
+             */
+            is_default: boolean;
+            /**
+             * Name
+             * @description Name shown in the admin dashboard.
+             */
+            name: string;
+            /**
+             * Enabled
+             * @description Whether this configuration currently credits bonuses.
+             */
+            enabled: boolean;
+            /**
+             * Status
+             * @description ACTIVE, SCHEDULED, ENDED, DISABLED or EXHAUSTED (a limit was reached).
+             * @enum {string}
+             */
+            status: "ACTIVE" | "SCHEDULED" | "ENDED" | "DISABLED" | "EXHAUSTED";
+            /**
+             * Bonus Coins
+             * @description Promotional coins per new user.
+             */
+            bonus_coins: number;
+            /**
+             * Validity Days
+             * @description Days before unspent bonus coins expire.
+             */
+            validity_days: number;
+            /**
+             * Starts At
+             * @description Start of the registration window.
+             */
+            starts_at: string | null;
+            /**
+             * Ends At
+             * @description End of the registration window.
+             */
+            ends_at: string | null;
+            /**
+             * Max Recipients
+             * @description Recipient limit, or null.
+             */
+            max_recipients: number | null;
+            /**
+             * Max Total Coins
+             * @description Total coin limit, or null.
+             */
+            max_total_coins: number | null;
+            /**
+             * Min App Version
+             * @description Minimum app version, or null.
+             */
+            min_app_version: string | null;
+            /**
+             * Description
+             * @description Wallet ledger description.
+             */
+            description: string;
+            /**
+             * Notification Message
+             * @description Message template shown to the user.
+             */
+            notification_message: string;
+            /**
+             * Recipients Count
+             * @description Users credited so far.
+             */
+            recipients_count: number;
+            /**
+             * Coins Distributed
+             * @description Promotional coins credited so far.
+             */
+            coins_distributed: number;
+            /**
+             * Remaining Recipients
+             * @description Recipients left under the limit, or null when unlimited.
+             */
+            remaining_recipients: number | null;
+            /**
+             * Remaining Coins
+             * @description Coins left under the limit, or null when unlimited.
+             */
+            remaining_coins: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the configuration was created.
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description When the configuration last changed.
+             */
+            updated_at: string;
+        };
+        /**
+         * BonusCampaignList
+         * @example {
+         *       "items": [
+         *         {
+         *           "bonus_coins": 100,
+         *           "bonus_type": "registration",
+         *           "campaign_code": "TEA2027",
+         *           "coins_distributed": 100000,
+         *           "created_at": "2026-12-21T10:00:00Z",
+         *           "description": "Welcome to EmoTalker",
+         *           "enabled": true,
+         *           "ends_at": "2027-01-31T00:00:00+05:30",
+         *           "id": "99999999-9999-4999-8999-999999999999",
+         *           "is_default": false,
+         *           "max_recipients": 10000,
+         *           "max_total_coins": 1000000,
+         *           "min_app_version": "1.4.0",
+         *           "name": "Tea Glass 2027",
+         *           "notification_message": "Congratulations! You received {coins} free coins.",
+         *           "recipients_count": 1000,
+         *           "remaining_coins": 900000,
+         *           "remaining_recipients": 9000,
+         *           "starts_at": "2027-01-01T00:00:00+05:30",
+         *           "status": "ACTIVE",
+         *           "updated_at": "2026-12-21T10:00:00Z",
+         *           "validity_days": 30
+         *         }
+         *       ]
+         *     }
+         */
+        BonusCampaignList: {
+            /**
+             * Items
+             * @description Global default first, then campaigns newest first.
+             */
+            items: components["schemas"]["BonusCampaignData"][];
+        };
+        /**
+         * BonusCampaignResponse
+         * @example {
+         *       "bonus_coins": 100,
+         *       "bonus_type": "registration",
+         *       "campaign_code": "TEA2027",
+         *       "coins_distributed": 100000,
+         *       "created_at": "2026-12-21T10:00:00Z",
+         *       "description": "Welcome to EmoTalker",
+         *       "enabled": true,
+         *       "ends_at": "2027-01-31T00:00:00+05:30",
+         *       "id": "99999999-9999-4999-8999-999999999999",
+         *       "is_default": false,
+         *       "max_recipients": 10000,
+         *       "max_total_coins": 1000000,
+         *       "min_app_version": "1.4.0",
+         *       "name": "Tea Glass 2027",
+         *       "notification_message": "Congratulations! You received {coins} free coins.",
+         *       "recipients_count": 1000,
+         *       "remaining_coins": 900000,
+         *       "remaining_recipients": 9000,
+         *       "starts_at": "2027-01-01T00:00:00+05:30",
+         *       "status": "ACTIVE",
+         *       "updated_at": "2026-12-21T10:00:00Z",
+         *       "validity_days": 30
+         *     }
+         */
+        BonusCampaignResponse: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Configuration ID.
+             */
+            id: string;
+            /**
+             * Bonus Type
+             * @description Bonus type; currently always registration.
+             */
+            bonus_type: string;
+            /**
+             * Campaign Code
+             * @description Campaign code, or null for the global default.
+             */
+            campaign_code: string | null;
+            /**
+             * Is Default
+             * @description True for the global default used when no campaign applies.
+             */
+            is_default: boolean;
+            /**
+             * Name
+             * @description Name shown in the admin dashboard.
+             */
+            name: string;
+            /**
+             * Enabled
+             * @description Whether this configuration currently credits bonuses.
+             */
+            enabled: boolean;
+            /**
+             * Status
+             * @description ACTIVE, SCHEDULED, ENDED, DISABLED or EXHAUSTED (a limit was reached).
+             * @enum {string}
+             */
+            status: "ACTIVE" | "SCHEDULED" | "ENDED" | "DISABLED" | "EXHAUSTED";
+            /**
+             * Bonus Coins
+             * @description Promotional coins per new user.
+             */
+            bonus_coins: number;
+            /**
+             * Validity Days
+             * @description Days before unspent bonus coins expire.
+             */
+            validity_days: number;
+            /**
+             * Starts At
+             * @description Start of the registration window.
+             */
+            starts_at: string | null;
+            /**
+             * Ends At
+             * @description End of the registration window.
+             */
+            ends_at: string | null;
+            /**
+             * Max Recipients
+             * @description Recipient limit, or null.
+             */
+            max_recipients: number | null;
+            /**
+             * Max Total Coins
+             * @description Total coin limit, or null.
+             */
+            max_total_coins: number | null;
+            /**
+             * Min App Version
+             * @description Minimum app version, or null.
+             */
+            min_app_version: string | null;
+            /**
+             * Description
+             * @description Wallet ledger description.
+             */
+            description: string;
+            /**
+             * Notification Message
+             * @description Message template shown to the user.
+             */
+            notification_message: string;
+            /**
+             * Recipients Count
+             * @description Users credited so far.
+             */
+            recipients_count: number;
+            /**
+             * Coins Distributed
+             * @description Promotional coins credited so far.
+             */
+            coins_distributed: number;
+            /**
+             * Remaining Recipients
+             * @description Recipients left under the limit, or null when unlimited.
+             */
+            remaining_recipients: number | null;
+            /**
+             * Remaining Coins
+             * @description Coins left under the limit, or null when unlimited.
+             */
+            remaining_coins: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the configuration was created.
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description When the configuration last changed.
+             */
+            updated_at: string;
+        };
+        /**
+         * BonusCampaignUpdate
+         * @description Partial update. The campaign code cannot change; send null to clear an optional limit or date.
+         * @example {
+         *       "enabled": false
+         *     }
+         * @example {
+         *       "bonus_coins": 150,
+         *       "max_recipients": 20000,
+         *       "notification_message": "You received {coins} free coins!"
+         *     }
+         */
+        BonusCampaignUpdate: {
+            /**
+             * Name
+             * @description Name shown in the admin dashboard.
+             */
+            name?: string | null;
+            /**
+             * Enabled
+             * @description Switch the bonus on or off.
+             */
+            enabled?: boolean | null;
+            /**
+             * Bonus Coins
+             * @description Promotional coins credited to each new user from now on.
+             */
+            bonus_coins?: number | null;
+            /**
+             * Validity Days
+             * @description Days before unspent bonus coins expire, for new grants.
+             */
+            validity_days?: number | null;
+            /**
+             * Starts At
+             * @description Registrations from this time qualify; null clears it.
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * @description Registrations before this time qualify; null clears it.
+             */
+            ends_at?: string | null;
+            /**
+             * Max Recipients
+             * @description Most users credited; null clears the limit.
+             */
+            max_recipients?: number | null;
+            /**
+             * Max Total Coins
+             * @description Most coins credited in total; null clears the limit.
+             */
+            max_total_coins?: number | null;
+            /**
+             * Min App Version
+             * @description Minimum app version; null clears it.
+             */
+            min_app_version?: string | null;
+            /**
+             * Description
+             * @description Wallet ledger description of the bonus.
+             */
+            description?: string | null;
+            /**
+             * Notification Message
+             * @description Message shown to the user; {coins} is replaced by the amount.
+             */
+            notification_message?: string | null;
+        };
+        /** BonusDailyPoint */
+        BonusDailyPoint: {
+            /**
+             * Date
+             * Format: date
+             * @description UTC day.
+             */
+            date: string;
+            /**
+             * Recipients
+             * @description Bonuses credited that day.
+             */
+            recipients: number;
+            /**
+             * Coins
+             * @description Promotional coins credited that day.
+             */
+            coins: number;
+        };
+        /** BonusHistoryData */
+        BonusHistoryData: {
+            /**
+             * Items
+             * @description Bonuses, newest first.
+             */
+            items: components["schemas"]["BonusHistoryItem"][];
+            /**
+             * Total
+             * @description Number of bonuses.
+             */
+            total: number;
+        };
+        /** BonusHistoryItem */
+        BonusHistoryItem: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Bonus grant ID.
+             */
+            id: string;
+            /**
+             * Bonus Type
+             * @description Kind of bonus.
+             * @constant
+             */
+            bonus_type: "REGISTRATION_BONUS";
+            /**
+             * Transaction Type
+             * @description Wallet ledger type of the credit.
+             * @constant
+             */
+            transaction_type: "registration_bonus";
+            /**
+             * Wallet Transaction Id
+             * Format: uuid
+             * @description Wallet ledger entry of the credit.
+             */
+            wallet_transaction_id: string;
+            /**
+             * Status
+             * @description Credit status; only successful credits are listed.
+             * @constant
+             */
+            status: "SUCCESS";
+            /**
+             * Coins
+             * @description Promotional coins credited.
+             */
+            coins: number;
+            /**
+             * Coins Remaining
+             * @description Coins still spendable.
+             */
+            coins_remaining: number;
+            /**
+             * Coins Used
+             * @description Coins spent on calls.
+             */
+            coins_used: number;
+            /**
+             * Coins Expired
+             * @description Coins that expired unspent.
+             */
+            coins_expired: number;
+            /**
+             * Grant Status
+             * @description ACTIVE while coins remain and have not expired.
+             * @enum {string}
+             */
+            grant_status: "ACTIVE" | "USED" | "EXPIRED";
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When unspent coins expire.
+             */
+            expires_at: string;
+            /**
+             * Description
+             * @description Bonus description.
+             */
+            description: string;
+            /**
+             * Message
+             * @description Message shown to the user.
+             */
+            message: string;
+            /**
+             * Campaign Code
+             * @description Campaign that paid the bonus, or null for the global default.
+             */
+            campaign_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the bonus was credited.
+             */
+            created_at: string;
+        };
+        /**
+         * BonusHistoryResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "bonus_type": "REGISTRATION_BONUS",
+         *             "campaign_code": "TEA2027",
+         *             "coins": 100,
+         *             "coins_expired": 0,
+         *             "coins_remaining": 60,
+         *             "coins_used": 40,
+         *             "created_at": "2026-12-21T10:00:00Z",
+         *             "description": "Welcome to EmoTalker",
+         *             "expires_at": "2027-01-20T10:00:00Z",
+         *             "grant_status": "ACTIVE",
+         *             "id": "77777777-7777-4777-8777-777777777777",
+         *             "message": "Welcome to EmoTalker! You've received 100 FREE coins for joining us.",
+         *             "status": "SUCCESS",
+         *             "transaction_type": "registration_bonus",
+         *             "wallet_transaction_id": "88888888-8888-4888-8888-888888888888"
+         *           }
+         *         ],
+         *         "total": 1
+         *       },
+         *       "success": true
+         *     }
+         */
+        BonusHistoryResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["BonusHistoryData"];
+        };
         /** CallAcceptedData */
         CallAcceptedData: {
             /**
@@ -4662,6 +6019,120 @@ export interface components {
          * @enum {string}
          */
         CallType: "audio" | "video";
+        /**
+         * CampaignBonusAnalyticsData
+         * @example {
+         *       "campaign": {
+         *         "campaign_code": "TEA2027",
+         *         "campaign_id": "99999999-9999-4999-8999-999999999999",
+         *         "coins_distributed": 100000,
+         *         "coins_expired": 15000,
+         *         "coins_outstanding": 25000,
+         *         "coins_spent": 60000,
+         *         "is_default": false,
+         *         "name": "Tea Glass 2027",
+         *         "paying_users": 150,
+         *         "recipients": 1000,
+         *         "remaining_recipients": 9000,
+         *         "revenue_inr": "30000.00"
+         *       },
+         *       "daily": [
+         *         {
+         *           "coins": 4000,
+         *           "date": "2027-01-02",
+         *           "recipients": 40
+         *         }
+         *       ]
+         *     }
+         */
+        CampaignBonusAnalyticsData: {
+            /** @description Totals for this configuration in the period. */
+            campaign: components["schemas"]["CampaignBonusStats"];
+            /**
+             * Date From
+             * @description Start of the period, if given.
+             */
+            date_from: string | null;
+            /**
+             * Date To
+             * @description End of the period, if given.
+             */
+            date_to: string | null;
+            /**
+             * Daily
+             * @description Credits per UTC day in the period (last 30 days if no period).
+             */
+            daily: components["schemas"]["BonusDailyPoint"][];
+        };
+        /** CampaignBonusStats */
+        CampaignBonusStats: {
+            /**
+             * Campaign Id
+             * Format: uuid
+             * @description Configuration ID.
+             */
+            campaign_id: string;
+            /**
+             * Campaign Code
+             * @description Campaign code, or null for the global default.
+             */
+            campaign_code: string | null;
+            /**
+             * Name
+             * @description Configuration name.
+             */
+            name: string;
+            /**
+             * Is Default
+             * @description True for the global default.
+             */
+            is_default: boolean;
+            /**
+             * Recipients
+             * @description Users credited in the period.
+             */
+            recipients: number;
+            /**
+             * Coins Distributed
+             * @description Promotional coins credited in the period.
+             */
+            coins_distributed: number;
+            /**
+             * Coins Spent
+             * @description Of those, coins already spent on calls.
+             */
+            coins_spent: number;
+            /**
+             * Coins Expired
+             * @description Of those, coins that expired unspent.
+             */
+            coins_expired: number;
+            /**
+             * Coins Outstanding
+             * @description Of those, coins still spendable.
+             */
+            coins_outstanding: number;
+            /**
+             * Paying Users
+             * @description Recipients with at least one paid coin purchase after their bonus.
+             */
+            paying_users: number;
+            /**
+             * Revenue Inr
+             * @description Paid coin purchases by recipients after their bonus, in rupees.
+             */
+            revenue_inr: string;
+            /**
+             * Remaining Recipients
+             * @description Recipients left under the limit now, or null when unlimited.
+             */
+            remaining_recipients: number | null;
+            /**
+             * Remaining Coins
+             * @description Coins left under the limit now, or null when unlimited.
+             */
+            remaining_coins: number | null;
+        };
         /** CoinPackageData */
         CoinPackageData: {
             /**
@@ -5241,6 +6712,16 @@ export interface components {
          * @example {
          *       "id_token": "<google_id_token>"
          *     }
+         * @example {
+         *       "app_version": "1.4.0",
+         *       "campaign_code": "TEA2027",
+         *       "id_token": "<google_id_token>"
+         *     }
+         * @example {
+         *       "app_version": "1.4.0",
+         *       "id_token": "<google_id_token>",
+         *       "install_referral_code": "A1B2C3D4E5"
+         *     }
          */
         GoogleLoginRequest: {
             /**
@@ -5253,6 +6734,21 @@ export interface components {
              * @description Optional referral code, attributed only when creating a new account. Existing accounts cannot claim at login.
              */
             referral_code?: string | null;
+            /**
+             * Campaign Code
+             * @description Optional marketing campaign code from the Play install referrer (utm_campaign), e.g. TEA2027. Used only when creating a new account; malformed codes are ignored.
+             */
+            campaign_code?: string | null;
+            /**
+             * App Version
+             * @description Optional app version such as 1.4.0, checked against a campaign's minimum app version.
+             */
+            app_version?: string | null;
+            /**
+             * Install Referral Code
+             * @description Optional referral code read from the Play install referrer. Used only when creating a new account and validated on the server; an invalid or ineligible code is ignored and never fails sign-in. Ignored when referral_code is also sent.
+             */
+            install_referral_code?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -6435,6 +7931,58 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** MyReferralProgramData */
+        MyReferralProgramData: {
+            /** Referral Code */
+            referral_code: string;
+            /** Referral Link */
+            referral_link: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Share Message */
+            share_message: string;
+            program: components["schemas"]["ReferralProgramInfo"];
+            stats: components["schemas"]["ReferralSummaryStats"];
+            claim: components["schemas"]["ReferralClaimState"];
+        };
+        /**
+         * MyReferralProgramResponse
+         * @example {
+         *       "data": {
+         *         "claim": {
+         *           "can_claim": false
+         *         },
+         *         "is_active": true,
+         *         "program": {
+         *           "enabled": true,
+         *           "min_call_seconds": 60,
+         *           "qualification_event": "paid_call_purchased_coins",
+         *           "qualification_window_days": 30,
+         *           "referred_user_reward_coins": 50,
+         *           "referrer_reward_coins": 100
+         *         },
+         *         "referral_code": "A1B2C3D4E5",
+         *         "referral_link": "https://emotalker.com/go/ref/A1B2C3D4E5",
+         *         "share_message": "Join me on EmoTalker and get 50 bonus coins: https://emotalker.com/go/ref/A1B2C3D4E5",
+         *         "stats": {
+         *           "coins_earned": 200,
+         *           "pending_referrals": 1,
+         *           "rewarded_referrals": 2,
+         *           "total_referrals": 3,
+         *           "unsuccessful_referrals": 0
+         *         }
+         *       },
+         *       "success": true
+         *     }
+         */
+        MyReferralProgramResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["MyReferralProgramData"];
+        };
         /**
          * MyReferralResponse
          * @example {
@@ -7592,6 +9140,26 @@ export interface components {
             result?: string | null;
         };
         /**
+         * ReferralAckResponse
+         * @example {
+         *       "data": {
+         *         "recorded": true
+         *       },
+         *       "success": true
+         *     }
+         */
+        ReferralAckResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: {
+                [key: string]: boolean;
+            };
+        };
+        /**
          * ReferralClaimResponse
          * @example {
          *       "data": {
@@ -7613,6 +9181,23 @@ export interface components {
             success: boolean;
             data: components["schemas"]["ReferralData"];
         };
+        /** ReferralClaimState */
+        ReferralClaimState: {
+            /**
+             * Can Claim
+             * @description True while this new account may still enter a friend's code.
+             */
+            can_claim: boolean;
+            /** Claim Expires At */
+            claim_expires_at: string | null;
+            /**
+             * Referred By Code
+             * @description The code this account was referred with, if any.
+             */
+            referred_by_code: string | null;
+            /** Referred Status */
+            referred_status: ("pending" | "qualified" | "rewarded" | "rejected" | "expired") | null;
+        };
         /**
          * ReferralCodeRequest
          * @example {
@@ -7625,6 +9210,20 @@ export interface components {
              * @description Ten-character referral code. Whitespace is trimmed and letters are normalized to uppercase.
              */
             referral_code: string;
+        };
+        /** ReferralDailyPoint */
+        ReferralDailyPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Links Opened */
+            links_opened: number;
+            /** Registrations */
+            registrations: number;
+            /** Rewarded */
+            rewarded: number;
         };
         /** ReferralData */
         ReferralData: {
@@ -7649,7 +9248,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected";
+            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
             /**
              * Created At
              * Format: date-time
@@ -7657,6 +9256,36 @@ export interface components {
             created_at: string;
             /** Qualified At */
             qualified_at: string | null;
+        };
+        /** ReferralFunnel */
+        ReferralFunnel: {
+            /** Links Created */
+            links_created: number;
+            /** Links Shared */
+            links_shared: number;
+            /** Links Opened */
+            links_opened: number;
+            /** Installs Attributed */
+            installs_attributed: number;
+            /** Registrations */
+            registrations: number;
+            /** Qualified */
+            qualified: number;
+            /** Rewarded */
+            rewarded: number;
+            /** Rejected */
+            rejected: number;
+            /** Expired */
+            expired: number;
+            /** Held For Review */
+            held_for_review: number;
+            /** Coins Awarded */
+            coins_awarded: number;
+            /**
+             * Registration To Reward Rate
+             * @description Rewarded referrals divided by registrations, 0 to 1.
+             */
+            registration_to_reward_rate: number;
         };
         /** ReferralHistoryData */
         ReferralHistoryData: {
@@ -7692,7 +9321,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected";
+            status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
             /**
              * Created At
              * Format: date-time
@@ -7741,6 +9370,279 @@ export interface components {
             success: boolean;
             data: components["schemas"]["ReferralHistoryData"];
         };
+        /** ReferralHistoryV1Data */
+        ReferralHistoryV1Data: {
+            /** Items */
+            items: components["schemas"]["ReferralHistoryV1Item"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+        };
+        /** ReferralHistoryV1Item */
+        ReferralHistoryV1Item: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "referrer" | "referred";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "qualified" | "rewarded" | "rejected" | "expired";
+            /**
+             * Friend Name
+             * @description First name of the other person only.
+             */
+            friend_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Qualified At */
+            qualified_at: string | null;
+            /** Rewarded At */
+            rewarded_at: string | null;
+            /** Coins Earned */
+            coins_earned: number;
+        };
+        /**
+         * ReferralHistoryV1Response
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "coins_earned": 100,
+         *             "created_at": "2026-12-01T10:00:00Z",
+         *             "friend_name": "Asha",
+         *             "id": "11111111-1111-4111-8111-111111111111",
+         *             "qualified_at": "2026-12-02T10:00:00Z",
+         *             "rewarded_at": "2026-12-02T10:00:00Z",
+         *             "role": "referrer",
+         *             "status": "rewarded"
+         *           }
+         *         ],
+         *         "limit": 20,
+         *         "page": 1,
+         *         "total": 1
+         *       },
+         *       "success": true
+         *     }
+         */
+        ReferralHistoryV1Response: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["ReferralHistoryV1Data"];
+        };
+        /**
+         * ReferralLinkOpenedRequest
+         * @example {
+         *       "referral_code": "A1B2C3D4E5"
+         *     }
+         */
+        ReferralLinkOpenedRequest: {
+            /**
+             * Referral Code
+             * @description Code from the opened /go/ref/<code> link, as typed in the URL.
+             */
+            referral_code: string;
+        };
+        /** ReferralProgramInfo */
+        ReferralProgramInfo: {
+            /**
+             * Enabled
+             * @description False when new referrals are not accepted.
+             */
+            enabled: boolean;
+            /**
+             * Referrer Reward Coins
+             * @description Coins the referrer receives per successful referral.
+             */
+            referrer_reward_coins: number;
+            /**
+             * Referred User Reward Coins
+             * @description Coins the invited friend receives.
+             */
+            referred_user_reward_coins: number;
+            /**
+             * Qualification Event
+             * @description What the friend must do to qualify.
+             * @enum {string}
+             */
+            qualification_event: "paid_call_purchased_coins" | "paid_call" | "first_purchase";
+            /**
+             * Min Call Seconds
+             * @description Minimum call length for call-based qualification.
+             */
+            min_call_seconds: number;
+            /**
+             * Qualification Window Days
+             * @description Days after signup in which the friend must qualify.
+             */
+            qualification_window_days: number;
+            /**
+             * Campaign End At
+             * @description When the current referral campaign ends, if set.
+             */
+            campaign_end_at: string | null;
+        };
+        /**
+         * ReferralSettingsData
+         * @example {
+         *       "claim_window_hours": 24,
+         *       "enabled": true,
+         *       "max_attributions_per_ip_per_day": 5,
+         *       "max_referrals_per_referrer_per_day": 10,
+         *       "max_referrals_per_user": 50,
+         *       "min_call_seconds": 60,
+         *       "minimum_account_age_days": 0,
+         *       "qualification_event": "paid_call_purchased_coins",
+         *       "qualification_window_days": 30,
+         *       "referred_user_reward_coins": 50,
+         *       "referrer_reward_coins": 100,
+         *       "updated_at": "2026-12-21T10:00:00Z"
+         *     }
+         */
+        ReferralSettingsData: {
+            /** Enabled */
+            enabled: boolean;
+            /** Referrer Reward Coins */
+            referrer_reward_coins: number;
+            /** Referred User Reward Coins */
+            referred_user_reward_coins: number;
+            /** Max Referrals Per User */
+            max_referrals_per_user: number | null;
+            /** Minimum Account Age Days */
+            minimum_account_age_days: number;
+            /**
+             * Qualification Event
+             * @enum {string}
+             */
+            qualification_event: "paid_call_purchased_coins" | "paid_call" | "first_purchase";
+            /** Min Call Seconds */
+            min_call_seconds: number;
+            /** Claim Window Hours */
+            claim_window_hours: number;
+            /** Qualification Window Days */
+            qualification_window_days: number;
+            /** Campaign Start At */
+            campaign_start_at: string | null;
+            /** Campaign End At */
+            campaign_end_at: string | null;
+            /** Max Attributions Per Ip Per Day */
+            max_attributions_per_ip_per_day: number;
+            /** Max Referrals Per Referrer Per Day */
+            max_referrals_per_referrer_per_day: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ReferralSettingsUpdate
+         * @description Only the fields sent are changed. Use null to clear optional limits and dates.
+         * @example {
+         *       "referred_user_reward_coins": 75,
+         *       "referrer_reward_coins": 150
+         *     }
+         * @example {
+         *       "enabled": false
+         *     }
+         */
+        ReferralSettingsUpdate: {
+            /**
+             * Enabled
+             * @description Turn new referrals on or off. Existing referrals can still qualify.
+             */
+            enabled?: boolean | null;
+            /**
+             * Referrer Reward Coins
+             * @description Coins for the referrer per successful referral.
+             */
+            referrer_reward_coins?: number | null;
+            /**
+             * Referred User Reward Coins
+             * @description Coins for the invited friend.
+             */
+            referred_user_reward_coins?: number | null;
+            /**
+             * Max Referrals Per User
+             * @description Lifetime cap of successful or open referrals per referrer; null for no cap.
+             */
+            max_referrals_per_user?: number | null;
+            /**
+             * Minimum Account Age Days
+             * @description Referrer account age required before their code is accepted.
+             */
+            minimum_account_age_days?: number | null;
+            /**
+             * Qualification Event
+             * @description What a friend must do to qualify the referral.
+             */
+            qualification_event?: ("paid_call_purchased_coins" | "paid_call" | "first_purchase") | null;
+            /**
+             * Min Call Seconds
+             * @description Minimum call length for call-based qualification.
+             */
+            min_call_seconds?: number | null;
+            /**
+             * Claim Window Hours
+             * @description Hours after signup in which a code can be entered; applies to new signups.
+             */
+            claim_window_hours?: number | null;
+            /**
+             * Qualification Window Days
+             * @description Days after attribution in which the friend must qualify.
+             */
+            qualification_window_days?: number | null;
+            /**
+             * Campaign Start At
+             * @description Optional campaign start (ISO 8601 with timezone).
+             */
+            campaign_start_at?: string | null;
+            /**
+             * Campaign End At
+             * @description Optional campaign end (ISO 8601 with timezone).
+             */
+            campaign_end_at?: string | null;
+            /**
+             * Max Attributions Per Ip Per Day
+             * @description Signups from one network per day before referrals are held for review.
+             */
+            max_attributions_per_ip_per_day?: number | null;
+            /**
+             * Max Referrals Per Referrer Per Day
+             * @description Referrals per referrer per day before they are held for review.
+             */
+            max_referrals_per_referrer_per_day?: number | null;
+        };
+        /**
+         * ReferralShareEventRequest
+         * @example {
+         *       "channel": "whatsapp"
+         *     }
+         */
+        ReferralShareEventRequest: {
+            /**
+             * Channel
+             * @description Where the user shared their link: whatsapp, copy, system_share or other.
+             * @enum {string}
+             */
+            channel: "whatsapp" | "copy" | "system_share" | "other";
+        };
         /** ReferralStatsData */
         ReferralStatsData: {
             /** Total Referrals */
@@ -7769,6 +9671,35 @@ export interface components {
             success: boolean;
             data: components["schemas"]["ReferralStatsData"];
         };
+        /** ReferralSummaryStats */
+        ReferralSummaryStats: {
+            /** Total Referrals */
+            total_referrals: number;
+            /** Pending Referrals */
+            pending_referrals: number;
+            /** Rewarded Referrals */
+            rewarded_referrals: number;
+            /** Unsuccessful Referrals */
+            unsuccessful_referrals: number;
+            /** Coins Earned */
+            coins_earned: number;
+        };
+        /** ReferralTopReferrer */
+        ReferralTopReferrer: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Referrals */
+            referrals: number;
+            /** Rewarded */
+            rewarded: number;
+            /** Coins Earned */
+            coins_earned: number;
+        };
         /**
          * ReferralValidationResponse
          * @example {
@@ -7788,6 +9719,34 @@ export interface components {
             data: {
                 [key: string]: boolean;
             };
+        };
+        /** ReferralValidationV1Data */
+        ReferralValidationV1Data: {
+            /** Valid */
+            valid: boolean;
+            /**
+             * Referrer Name
+             * @description First name of the code owner when the code is valid.
+             */
+            referrer_name: string | null;
+        };
+        /**
+         * ReferralValidationV1Response
+         * @example {
+         *       "data": {
+         *         "referrer_name": "Ravi",
+         *         "valid": true
+         *       },
+         *       "success": true
+         *     }
+         */
+        ReferralValidationV1Response: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["ReferralValidationV1Data"];
         };
         /**
          * RefreshTokenRequest
@@ -8884,12 +10843,32 @@ export interface components {
              * @description Current integer coin balance for the authenticated user.
              */
             balance_coins: number;
+            /**
+             * Promo Balance Coins
+             * @description Promotional (bonus) coins inside balance_coins; spent first on calls and may expire.
+             * @default 0
+             */
+            promo_balance_coins: number;
+            /**
+             * Purchased Balance Coins
+             * @description Non-promotional coins: balance_coins minus promo_balance_coins.
+             * @default 0
+             */
+            purchased_balance_coins: number;
+            /**
+             * Promo Expires At
+             * @description When the soonest-expiring promotional coins expire, or null.
+             */
+            promo_expires_at?: string | null;
         };
         /**
          * WalletBalanceResponse
          * @example {
          *       "data": {
          *         "balance_coins": 2500,
+         *         "promo_balance_coins": 100,
+         *         "promo_expires_at": "2027-01-20T10:00:00Z",
+         *         "purchased_balance_coins": 2400,
          *         "user_id": "33333333-3333-4333-8333-333333333333",
          *         "wallet_id": "55555555-5555-4555-8555-555555555555"
          *       },
@@ -8915,6 +10894,12 @@ export interface components {
             type: string;
             /** Amount Coins */
             amount_coins: number;
+            /**
+             * Promo Coins
+             * @description How many of amount_coins were promotional (bonus) coins.
+             * @default 0
+             */
+            promo_coins: number;
             /** Description */
             description: string | null;
             /** Call Id */
@@ -8947,6 +10932,7 @@ export interface components {
          *             "created_at": "2026-11-18T10:30:00Z",
          *             "description": "TalkBee audio call",
          *             "id": "55555555-5555-4555-8555-555555555555",
+         *             "promo_coins": 10,
          *             "type": "debit"
          *           }
          *         ],
@@ -9372,6 +11358,8 @@ export interface operations {
                         is_new_user?: boolean;
                         user?: Record<string, never>;
                         tokens?: Record<string, never>;
+                        /** @description Bonus credited by this request, otherwise null. */
+                        registration_bonus?: Record<string, never> | null;
                     };
                 };
             };
@@ -9386,6 +11374,15 @@ export interface operations {
                      *       "success": true,
                      *       "message": "Registration successful",
                      *       "is_new_user": true,
+                     *       "registration_bonus": {
+                     *         "grant_id": "77777777-7777-4777-8777-777777777777",
+                     *         "coins": 100,
+                     *         "expires_at": "2027-01-20T10:00:00Z",
+                     *         "campaign_code": "TEA2027",
+                     *         "description": "Welcome to EmoTalker",
+                     *         "message": "Welcome to EmoTalker! You've received 100 FREE coins for joining us.",
+                     *         "wallet_transaction_id": "88888888-8888-4888-8888-888888888888"
+                     *       },
                      *       "user": {
                      *         "id": "33333333-3333-4333-8333-333333333333",
                      *         "google_id": "google-subject",
@@ -9407,6 +11404,8 @@ export interface operations {
                         is_new_user?: boolean;
                         user?: Record<string, never>;
                         tokens?: Record<string, never>;
+                        /** @description Bonus credited by this request, otherwise null. */
+                        registration_bonus?: Record<string, never> | null;
                     };
                 };
             };
@@ -12709,6 +14708,39 @@ export interface operations {
             };
         };
     };
+    list_bonus_history_api_v1_wallet_bonus_history_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's bonuses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusHistoryResponse"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_coin_packages_api_v1_wallet_packages_get: {
         parameters: {
             query?: never;
@@ -13517,6 +15549,279 @@ export interface operations {
             };
         };
     };
+    list_bonus_config_api_v1_admin_marketing_bonus_config_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusCampaignList"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_bonus_config_api_v1_admin_marketing_bonus_config_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusCampaignCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusCampaignResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A campaign with this code already exists. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_bonus_config_api_v1_admin_marketing_bonus_config__config_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Configuration ID from the list endpoint. */
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusCampaignUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusCampaignResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Configuration not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_bonus_analytics_api_v1_admin_marketing_bonus_analytics_get: {
+        parameters: {
+            query?: {
+                /** @description Include bonuses credited at or after this time. */
+                date_from?: string | null;
+                /** @description Include bonuses credited before this time. */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusAnalyticsData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or too long period. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_campaign_bonus_analytics_api_v1_admin_marketing_campaigns__campaign_id__bonus_analytics_get: {
+        parameters: {
+            query?: {
+                /** @description Include bonuses credited at or after this time. */
+                date_from?: string | null;
+                /** @description Include bonuses credited before this time. */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Configuration ID from the bonus-config list. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBonusAnalyticsData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Configuration not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or too long period. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_kyc_summary_api_v1_admin_kyc_users__user_id__get: {
         parameters: {
             query?: never;
@@ -13900,6 +16205,835 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_my_program_api_v1_referrals_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Preferred language for API response messages. Supported languages: English (en), Malayalam (ml), Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Supports regional language codes and quality values. Defaults to English when no supported language is provided. */
+                "Accept-Language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReferralProgramResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_history_api_v1_referrals_history_get: {
+        parameters: {
+            query?: {
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Maximum referrals per page, up to 100. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralHistoryV1Response"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validate_code_api_v1_referrals_validate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralValidationV1Response"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many referral requests; retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    claim_code_api_v1_referrals_claim_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralClaimResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is not eligible or the program is paused. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code is invalid or cannot be used. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A referral was already claimed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Self-referral or malformed code. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many referral requests; retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_share_api_v1_referrals_share_events_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralShareEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralAckResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many referral requests; retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_opened_api_v1_referrals_link_opened_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Shared secret configured as REFERRAL_WORKER_SECRET on the API and the Worker. */
+                "x-referral-worker-secret"?: string | null;
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralLinkOpenedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralAckResponse"];
+                };
+            };
+            /** @description Missing or wrong Worker secret. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Click tracking is not configured or storage is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_settings_api_v1_admin_referrals_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettingsData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_settings_api_v1_admin_referrals_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettingsData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_stats_api_v1_admin_referrals_stats_get: {
+        parameters: {
+            query?: {
+                /** @description Period start (ISO 8601); defaults to 30 days before date_to. */
+                date_from?: string | null;
+                /** @description Period end, exclusive (ISO 8601); defaults to now. */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralStats"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid period. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_referrals_api_v1_admin_referrals_get: {
+        parameters: {
+            query?: {
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Rows per page, up to 100. */
+                limit?: number;
+                /** @description Sort column. */
+                sort_by?: "created_at" | "qualified_at" | "rewarded_at";
+                /** @description Sort direction. */
+                sort_order?: "asc" | "desc";
+                /** @description Referral code, user or referral UUID, or part of a name or email. */
+                search?: string | null;
+                /** @description Only referrals in this status. */
+                status?: ("pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired") | null;
+                /** @description True for referrals with fraud signals, false for clean ones. */
+                flagged?: boolean | null;
+                /** @description How the referral was attributed. */
+                source?: ("install_referrer" | "link" | "manual" | "signup") | null;
+                /** @description Created at or after (ISO 8601). */
+                date_from?: string | null;
+                /** @description Created before (ISO 8601). */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralList"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_referrals_api_v1_admin_referrals_export_csv_get: {
+        parameters: {
+            query?: {
+                /** @description Sort column. */
+                sort_by?: "created_at" | "qualified_at" | "rewarded_at";
+                /** @description Sort direction. */
+                sort_order?: "asc" | "desc";
+                /** @description Referral code, user or referral UUID, or part of a name or email. */
+                search?: string | null;
+                /** @description Only referrals in this status. */
+                status?: ("pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired") | null;
+                /** @description True for referrals with fraud signals, false for clean ones. */
+                flagged?: boolean | null;
+                /** @description How the referral was attributed. */
+                source?: ("install_referrer" | "link" | "manual" | "signup") | null;
+                /** @description Created at or after (ISO 8601). */
+                date_from?: string | null;
+                /** @description Created before (ISO 8601). */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV download. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example id,referral_code,status,referrer_user_id,referrer_name,referrer_email,referred_user_id,referred_name,referred_email,attribution_source,attribution_campaign,flagged,flag_reasons,created_at,qualified_at,rewarded_at,rejected_at,rejection_reason,expired_at,referrer_coins,referred_coins */
+                    "text/csv": string;
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_referral_api_v1_admin_referrals__referral_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Referral ID. */
+                referral_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralDetail"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_admin_referrals__referral_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Referral ID. */
+                referral_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralDetail"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral is not awaiting approval, or a participant is inactive. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_admin_referrals__referral_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Referral ID. */
+                referral_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReferralRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralDetail"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing referrals.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral was already rewarded, rejected or expired. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

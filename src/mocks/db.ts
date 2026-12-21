@@ -1,3 +1,4 @@
+import { seedReferrals } from './referrals';
 import { seedAdmins, seedAudit, seedCalls, seedHosts, seedKyc, seedOffers, seedPayouts, seedReports, seedTransactions, seedUsers } from './data';
 
 let counter = 0;
@@ -15,6 +16,7 @@ export function createMockDb() {
     kyc: seedKyc(users),
     hosts,
     payouts: seedPayouts(hosts, users),
+    referrals: seedReferrals(users),
     calls: (id: string) => seedCalls(id),
     transactions: () => seedTransactions(),
     ...offers,
