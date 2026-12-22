@@ -13589,6 +13589,468 @@
           }
         }
       }
+    },
+    "/api/v1/admin/invoices": {
+      "get": {
+        "tags": [
+          "Admin Invoices"
+        ],
+        "summary": "List Invoices",
+        "description": "Customer invoices for coin purchases, newest first (by issue date, else creation date). search matches part of the invoice number, payment reference, user email or name, or an exact invoice, user or purchase UUID. Requires a Bearer access token and invoices.read. Request body: none.",
+        "operationId": "list_invoices_api_v1_admin_invoices_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Invoice number, payment reference, email, name or UUID.",
+              "title": "Search"
+            },
+            "description": "Invoice number, payment reference, email, name or UUID."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "review_required",
+                    "issued",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only invoices in this status.",
+              "title": "Status"
+            },
+            "description": "Only invoices in this status."
+          },
+          {
+            "name": "document_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "processing",
+                    "ready",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only invoices whose PDF is in this state.",
+              "title": "Document Status"
+            },
+            "description": "Only invoices whose PDF is in this state."
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this app user's invoices.",
+              "title": "User Id"
+            },
+            "description": "Only this app user's invoices."
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Issued (or created) at or after, ISO 8601.",
+              "title": "Date From"
+            },
+            "description": "Issued (or created) at or after, ISO 8601."
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Issued (or created) before, ISO 8601.",
+              "title": "Date To"
+            },
+            "description": "Issued (or created) before, ISO 8601."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "One-based page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "One-based page number."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Invoices per page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Invoices per page."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminInvoiceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing invoices.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Invoice storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "Admin Invoices"
+        ],
+        "summary": "Get Invoice",
+        "description": "One invoice with the seller, buyer, line items and tax exactly as printed on the PDF. Requires a Bearer access token and invoices.read. Request body: none.",
+        "operationId": "get_invoice_api_v1_admin_invoices__invoice_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Invoice ID.",
+              "title": "Invoice Id"
+            },
+            "description": "Invoice ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminInvoiceDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing invoices.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invoice, or its PDF is missing from storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Invoice storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/invoices/{invoice_id}/download": {
+      "get": {
+        "tags": [
+          "Admin Invoices"
+        ],
+        "summary": "Download Invoice PDF",
+        "description": "The archived invoice PDF, as application/pdf, verified against its stored checksum. Every download is recorded in the admin audit log. Needs WALLET_INVOICE_DOWNLOAD_ENABLED. Requires invoices.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "download_invoice_api_v1_admin_invoices__invoice_id__download_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Invoice ID.",
+              "title": "Invoice Id"
+            },
+            "description": "Invoice ID."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice PDF.",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "401": {
+            "description": "Admin authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing invoices.read permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invoice, or its PDF is missing from storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice isn't issued yet or its PDF is still being generated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Invoice storage is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -28997,6 +29459,731 @@
             "success": true
           }
         ]
+      },
+      "AdminInvoiceDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number",
+            "description": "Set once the invoice is issued."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "review_required",
+              "issued",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "issued invoices are final; review_required needs finance to check the tax inputs."
+          },
+          "document_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "processing",
+                  "ready",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Status",
+            "description": "State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "App user who bought the coins."
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Email"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "purchase_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Id",
+            "description": "The coin purchase this invoice is for."
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "payment_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Reference",
+            "description": "Payment ID from the payment provider."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total_credited_coins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Credited Coins"
+          },
+          "taxable_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxable Amount",
+            "description": "Amount before tax, two decimals."
+          },
+          "total_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Tax"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount",
+            "description": "Amount paid including tax, two decimals."
+          },
+          "purchased_coins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased Coins"
+          },
+          "package_bonus_coins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Bonus Coins"
+          },
+          "offer_bonus_coins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Bonus Coins"
+          },
+          "original_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Amount",
+            "description": "Package price before any offer discount."
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount"
+          },
+          "seller": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller",
+            "description": "Seller as printed: legal_name, address lines, state, gstin."
+          },
+          "buyer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer",
+            "description": "Buyer as printed: name, email, billing_address, billing_state."
+          },
+          "place_of_supply": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Of Supply",
+            "description": "name and GST state code."
+          },
+          "line_items": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Items"
+          },
+          "tax_components": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Components",
+            "description": "CGST/SGST or IGST with rate (percent) and amount."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "invoice_number",
+          "status",
+          "document_status",
+          "user_id",
+          "user_email",
+          "user_name",
+          "purchase_id",
+          "issued_at",
+          "paid_at",
+          "created_at",
+          "payment_provider",
+          "payment_reference",
+          "currency",
+          "total_credited_coins",
+          "taxable_amount",
+          "total_tax",
+          "total_amount",
+          "purchased_coins",
+          "package_bonus_coins",
+          "offer_bonus_coins",
+          "original_amount",
+          "paid_amount",
+          "seller",
+          "buyer",
+          "place_of_supply",
+          "line_items",
+          "tax_components"
+        ],
+        "title": "AdminInvoiceDetail"
+      },
+      "AdminInvoiceDetailResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminInvoiceDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AdminInvoiceDetailResponse",
+        "examples": [
+          {
+            "data": {
+              "buyer": {
+                "billing_address": [
+                  "Kochi"
+                ],
+                "billing_state": {
+                  "code": "32",
+                  "name": "Kerala"
+                },
+                "email": "asha@example.com",
+                "name": "Asha Nair"
+              },
+              "created_at": "2026-12-20T10:00:05Z",
+              "currency": "INR",
+              "document_status": "ready",
+              "id": "11111111-1111-4111-8111-111111111111",
+              "invoice_number": "EMT/2026-27/000123",
+              "issued_at": "2026-12-20T10:01:00Z",
+              "line_items": [
+                {
+                  "package_description": "Starter pack",
+                  "sac": "998439",
+                  "taxable_value": "100.00"
+                }
+              ],
+              "offer_bonus_coins": 0,
+              "original_amount": "118.00",
+              "package_bonus_coins": 10,
+              "paid_amount": "118.00",
+              "paid_at": "2026-12-20T10:00:00Z",
+              "payment_provider": "razorpay",
+              "payment_reference": "pay_ABC123",
+              "place_of_supply": {
+                "code": "32",
+                "name": "Kerala"
+              },
+              "purchase_id": "44444444-4444-4444-8444-444444444444",
+              "purchased_coins": 100,
+              "seller": {
+                "address": [
+                  "Bengaluru"
+                ],
+                "gstin": "29ABCDE1234F1Z5",
+                "legal_name": "BigNext Technologies Private Limited",
+                "state": {
+                  "code": "29",
+                  "name": "Karnataka"
+                }
+              },
+              "status": "issued",
+              "tax_components": [
+                {
+                  "amount": "18.00",
+                  "name": "IGST",
+                  "rate": "18.000000"
+                }
+              ],
+              "taxable_amount": "100.00",
+              "total_amount": "118.00",
+              "total_credited_coins": 110,
+              "total_tax": "18.00",
+              "user_email": "asha@example.com",
+              "user_id": "33333333-3333-4333-8333-333333333333",
+              "user_name": "Asha Nair"
+            },
+            "success": true
+          }
+        ]
+      },
+      "AdminInvoiceListData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminInvoiceSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "title": "AdminInvoiceListData"
+      },
+      "AdminInvoiceListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminInvoiceListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AdminInvoiceListResponse",
+        "examples": [
+          {
+            "data": {
+              "items": [
+                {
+                  "created_at": "2026-12-20T10:00:05Z",
+                  "currency": "INR",
+                  "document_status": "ready",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "invoice_number": "EMT/2026-27/000123",
+                  "issued_at": "2026-12-20T10:01:00Z",
+                  "paid_at": "2026-12-20T10:00:00Z",
+                  "payment_provider": "razorpay",
+                  "payment_reference": "pay_ABC123",
+                  "purchase_id": "44444444-4444-4444-8444-444444444444",
+                  "status": "issued",
+                  "taxable_amount": "100.00",
+                  "total_amount": "118.00",
+                  "total_credited_coins": 110,
+                  "total_tax": "18.00",
+                  "user_email": "asha@example.com",
+                  "user_id": "33333333-3333-4333-8333-333333333333",
+                  "user_name": "Asha Nair"
+                }
+              ],
+              "pagination": {
+                "page": 1,
+                "page_size": 20,
+                "total": 1,
+                "total_pages": 1
+              }
+            },
+            "success": true
+          }
+        ]
+      },
+      "AdminInvoiceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number",
+            "description": "Set once the invoice is issued."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "review_required",
+              "issued",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "issued invoices are final; review_required needs finance to check the tax inputs."
+          },
+          "document_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "processing",
+                  "ready",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Status",
+            "description": "State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "App user who bought the coins."
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Email"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "purchase_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Id",
+            "description": "The coin purchase this invoice is for."
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "payment_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Reference",
+            "description": "Payment ID from the payment provider."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total_credited_coins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Credited Coins"
+          },
+          "taxable_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxable Amount",
+            "description": "Amount before tax, two decimals."
+          },
+          "total_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Tax"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount",
+            "description": "Amount paid including tax, two decimals."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "invoice_number",
+          "status",
+          "document_status",
+          "user_id",
+          "user_email",
+          "user_name",
+          "purchase_id",
+          "issued_at",
+          "paid_at",
+          "created_at",
+          "payment_provider",
+          "payment_reference",
+          "currency",
+          "total_credited_coins",
+          "taxable_amount",
+          "total_tax",
+          "total_amount"
+        ],
+        "title": "AdminInvoiceSummary"
       }
     },
     "securitySchemes": {

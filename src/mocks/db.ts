@@ -1,4 +1,4 @@
-import { seedAdmins, seedAudit, seedCalls, seedHosts, seedKyc, seedOffers, seedPayouts, seedReferrals, seedReferralSettings, seedReports, seedTransactions, seedUsers } from './data';
+import { seedAdmins, seedAudit, seedCalls, seedHosts, seedInvoices, seedKyc, seedOffers, seedPayouts, seedReferrals, seedReferralSettings, seedReports, seedTransactions, seedUsers } from './data';
 
 let counter = 0;
 
@@ -16,6 +16,7 @@ export function createMockDb() {
     hosts,
     payouts: seedPayouts(hosts, users),
     referrals: seedReferrals(users),
+    invoices: seedInvoices(users),
     referralSettings: seedReferralSettings(),
     calls: (id: string) => seedCalls(id),
     transactions: () => seedTransactions(),

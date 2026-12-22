@@ -21,6 +21,7 @@ import { UserActions } from './UserActions';
 import { UserCallsTab, UserReportsTab, UserTransactionsTab } from './UserActivity';
 import { UserHostEarningsCard } from './UserHostEarningsCard';
 import { UserKycCard } from './UserKycCard';
+import { UserInvoicesCard } from './UserInvoicesCard';
 import { UserOffersCard } from './UserOffersCard';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -224,6 +225,12 @@ export function UserDetailPage() {
       {can('payouts.read') && (
         <div className="mb-4 empty:hidden">
           <UserHostEarningsCard userId={user.id} />
+        </div>
+      )}
+
+      {can('invoices.read') && (
+        <div className="mb-4">
+          <UserInvoicesCard userId={user.id} />
         </div>
       )}
 

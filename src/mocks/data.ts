@@ -266,7 +266,12 @@ export function seedKyc(users: UserDetail[]): Map<string, Kyc> {
 
 /** A tiny valid one-page PDF so the PAN viewer has something to render. */
 export function mockPanPdf(name: string): Uint8Array {
-  const text = `INCOME TAX DEPARTMENT - SAMPLE PAN - ${name.replace(/[()\\]/g, '')}`;
+  return samplePdf(`INCOME TAX DEPARTMENT - SAMPLE PAN - ${name}`);
+}
+
+/** A tiny valid one-page PDF showing one line of text. */
+export function samplePdf(line: string): Uint8Array {
+  const text = line.replace(/[()\\]/g, '');
   const stream = `BT /F1 14 Tf 40 120 Td (${text}) Tj ET`;
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -448,4 +453,82 @@ export function seedReferrals(users: UserDetail[]): ReferralDetail[] {
       reviewed_at: status === 'rejected' ? at(i % 28, 20) : null,
     };
   }).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+type Invoice = Schemas['AdminInvoiceDetail'];
+
+const SELLER = {
+  legal_name: 'BigNext Technologies Private Limited',
+  address: ['12 MG Road', 'Bengaluru 560001'],
+  state: { name: 'Karnataka', code: '29' },
+  gstin: '29ABCDE1234F1Z5',
+};
+const STATES = [
+  { name: 'Kerala', code: '32' },
+  { name: 'Karnataka', code: '29' },
+  { name: 'Tamil Nadu', code: '33' },
+];
+const PACKS = [
+  { name: 'Starter pack', coins: 100, bonus: 0, price: 11800 },
+  { name: 'Value pack', coins: 500, bonus: 50, price: 47200 },
+  { name: 'Mega pack', coins: 1200, bonus: 200, price: 94400 },
+];
+
+/** Invoices for some active users. Every 7th has its PDF still generating, every 11th needs review. */
+export function seedInvoices(users: UserDetail[]): Invoice[] {
+  const buyers = users.filter((u) => u.status === 'active').slice(0, 14);
+  const out: Invoice[] = [];
+  let n = 0;
+  buyers.forEach((u, k) => {
+    const count = k % 4 === 0 ? 3 : 1;
+    for (let j = 0; j < count; j++) {
+      n += 1;
+      const pack = PACKS[(k + j) % PACKS.length]!;
+      const state = STATES[k % STATES.length]!;
+      const offer = (k + j) % 5 === 0 ? Math.round(pack.coins / 10) : 0;
+      const review = n % 11 === 0;
+      const generating = !review && n % 7 === 0;
+      const taxable = Math.round(pack.price / 1.18);
+      const tax = pack.price - taxable;
+      const intra = state.code === SELLER.state.code;
+      const days = k * 2 + j * 9;
+      const paid = at(days, 11);
+      out.push({
+        id: uuid(n, 'c0'),
+        invoice_number: review ? null : `EMT/2026-27/${String(n).padStart(6, '0')}`,
+        status: review ? 'review_required' : 'issued',
+        document_status: review ? null : generating ? 'processing' : 'ready',
+        user_id: u.id,
+        user_email: u.email,
+        user_name: u.name,
+        purchase_id: uuid(n, 'd0'),
+        issued_at: review ? null : at(days, 12),
+        paid_at: paid,
+        created_at: paid,
+        payment_provider: 'razorpay',
+        payment_reference: `pay_${(n * 7919).toString(36).toUpperCase().padStart(8, 'Q')}`,
+        currency: 'INR',
+        total_credited_coins: pack.coins + pack.bonus + offer,
+        taxable_amount: inr(taxable),
+        total_tax: inr(tax),
+        total_amount: inr(pack.price),
+        purchased_coins: pack.coins,
+        package_bonus_coins: pack.bonus,
+        offer_bonus_coins: offer,
+        original_amount: inr(pack.price),
+        paid_amount: inr(pack.price),
+        seller: SELLER,
+        buyer: { registration: 'unregistered', name: u.name, email: u.email, billing_address: [state.name], billing_state: state },
+        place_of_supply: state,
+        line_items: [{ currency: 'INR', package_description: pack.name, sac: '998439', taxable_value: inr(taxable), paid_amount: inr(pack.price) }],
+        tax_components: intra
+          ? [
+              { name: 'CGST', rate: '9.000000', amount: inr(Math.floor(tax / 2)) },
+              { name: 'SGST', rate: '9.000000', amount: inr(tax - Math.floor(tax / 2)) },
+            ]
+          : [{ name: 'IGST', rate: '18.000000', amount: inr(tax) }],
+      });
+    }
+  });
+  return out.sort((a, b) => (b.issued_at ?? b.created_at).localeCompare(a.issued_at ?? a.created_at));
 }
