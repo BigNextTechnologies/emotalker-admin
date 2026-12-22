@@ -21,6 +21,7 @@ import { MyAccountPage } from '@/pages/MyAccountPage';
 // Recharts is heavy; load Offers on demand.
 const OffersPage = lazy(() => import('@/pages/offers/OffersPage').then((m) => ({ default: m.OffersPage })));
 const ReferralsPage = lazy(() => import('@/pages/referrals/ReferralsPage').then((m) => ({ default: m.ReferralsPage })));
+const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage').then((m) => ({ default: m.InvoicesPage })));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
 const lazyEl = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -65,6 +66,7 @@ export function buildRoutes(queryClient: QueryClient): RouteObject[] {
             ...(features.reports
               ? [{ path: 'reports', element: <RequirePermission anyOf={['reports.view']}>{lazyEl(<ReportsPage />)}</RequirePermission> }]
               : []),
+            { path: 'invoices', element: <RequirePermission anyOf={['invoices.read']}>{lazyEl(<InvoicesPage />)}</RequirePermission> },
             { path: 'referrals', element: <RequirePermission anyOf={['referrals.read']}>{lazyEl(<ReferralsPage />)}</RequirePermission> },
             { path: 'payouts', element: <RequirePermission anyOf={['payouts.read']}><PayoutsPage /></RequirePermission> },
             { path: 'me', element: <MyAccountPage /> },

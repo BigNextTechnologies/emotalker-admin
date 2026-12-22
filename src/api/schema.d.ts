@@ -3104,6 +3104,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Invoices
+         * @description Customer invoices for coin purchases, newest first (by issue date, else creation date). search matches part of the invoice number, payment reference, user email or name, or an exact invoice, user or purchase UUID. Requires a Bearer access token and invoices.read. Request body: none.
+         */
+        get: operations["list_invoices_api_v1_admin_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invoice
+         * @description One invoice with the seller, buyer, line items and tax exactly as printed on the PDF. Requires a Bearer access token and invoices.read. Request body: none.
+         */
+        get: operations["get_invoice_api_v1_admin_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices/{invoice_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Invoice PDF
+         * @description The archived invoice PDF, as application/pdf, verified against its stored checksum. Every download is recorded in the admin audit log. Needs WALLET_INVOICE_DOWNLOAD_ENABLED. Requires invoices.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["download_invoice_api_v1_admin_invoices__invoice_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11193,6 +11257,324 @@ export interface components {
             /** Message */
             message: string;
             data: components["schemas"]["Data"];
+        };
+        /** AdminInvoiceDetail */
+        AdminInvoiceDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Number
+             * @description Set once the invoice is issued.
+             */
+            invoice_number: string | null;
+            /**
+             * Status
+             * @description issued invoices are final; review_required needs finance to check the tax inputs.
+             * @enum {string}
+             */
+            status: "pending" | "review_required" | "issued" | "failed";
+            /**
+             * Document Status
+             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
+             */
+            document_status: ("pending" | "processing" | "ready" | "failed") | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description App user who bought the coins.
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string | null;
+            /** User Name */
+            user_name: string | null;
+            /**
+             * Purchase Id
+             * Format: uuid
+             * @description The coin purchase this invoice is for.
+             */
+            purchase_id: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Payment Provider */
+            payment_provider: string | null;
+            /**
+             * Payment Reference
+             * @description Payment ID from the payment provider.
+             */
+            payment_reference: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Total Credited Coins */
+            total_credited_coins: number | null;
+            /**
+             * Taxable Amount
+             * @description Amount before tax, two decimals.
+             */
+            taxable_amount: string | null;
+            /** Total Tax */
+            total_tax: string | null;
+            /**
+             * Total Amount
+             * @description Amount paid including tax, two decimals.
+             */
+            total_amount: string | null;
+            /** Purchased Coins */
+            purchased_coins: number | null;
+            /** Package Bonus Coins */
+            package_bonus_coins: number | null;
+            /** Offer Bonus Coins */
+            offer_bonus_coins: number | null;
+            /**
+             * Original Amount
+             * @description Package price before any offer discount.
+             */
+            original_amount: string | null;
+            /** Paid Amount */
+            paid_amount: string | null;
+            /**
+             * Seller
+             * @description Seller as printed: legal_name, address lines, state, gstin.
+             */
+            seller: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Buyer
+             * @description Buyer as printed: name, email, billing_address, billing_state.
+             */
+            buyer: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Place Of Supply
+             * @description name and GST state code.
+             */
+            place_of_supply: {
+                [key: string]: unknown;
+            } | null;
+            /** Line Items */
+            line_items: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Tax Components
+             * @description CGST/SGST or IGST with rate (percent) and amount.
+             */
+            tax_components: {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * AdminInvoiceDetailResponse
+         * @example {
+         *       "data": {
+         *         "buyer": {
+         *           "billing_address": [
+         *             "Kochi"
+         *           ],
+         *           "billing_state": {
+         *             "code": "32",
+         *             "name": "Kerala"
+         *           },
+         *           "email": "asha@example.com",
+         *           "name": "Asha Nair"
+         *         },
+         *         "created_at": "2026-12-20T10:00:05Z",
+         *         "currency": "INR",
+         *         "document_status": "ready",
+         *         "id": "11111111-1111-4111-8111-111111111111",
+         *         "invoice_number": "EMT/2026-27/000123",
+         *         "issued_at": "2026-12-20T10:01:00Z",
+         *         "line_items": [
+         *           {
+         *             "package_description": "Starter pack",
+         *             "sac": "998439",
+         *             "taxable_value": "100.00"
+         *           }
+         *         ],
+         *         "offer_bonus_coins": 0,
+         *         "original_amount": "118.00",
+         *         "package_bonus_coins": 10,
+         *         "paid_amount": "118.00",
+         *         "paid_at": "2026-12-20T10:00:00Z",
+         *         "payment_provider": "razorpay",
+         *         "payment_reference": "pay_ABC123",
+         *         "place_of_supply": {
+         *           "code": "32",
+         *           "name": "Kerala"
+         *         },
+         *         "purchase_id": "44444444-4444-4444-8444-444444444444",
+         *         "purchased_coins": 100,
+         *         "seller": {
+         *           "address": [
+         *             "Bengaluru"
+         *           ],
+         *           "gstin": "29ABCDE1234F1Z5",
+         *           "legal_name": "BigNext Technologies Private Limited",
+         *           "state": {
+         *             "code": "29",
+         *             "name": "Karnataka"
+         *           }
+         *         },
+         *         "status": "issued",
+         *         "tax_components": [
+         *           {
+         *             "amount": "18.00",
+         *             "name": "IGST",
+         *             "rate": "18.000000"
+         *           }
+         *         ],
+         *         "taxable_amount": "100.00",
+         *         "total_amount": "118.00",
+         *         "total_credited_coins": 110,
+         *         "total_tax": "18.00",
+         *         "user_email": "asha@example.com",
+         *         "user_id": "33333333-3333-4333-8333-333333333333",
+         *         "user_name": "Asha Nair"
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminInvoiceDetailResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminInvoiceDetail"];
+        };
+        /** AdminInvoiceListData */
+        AdminInvoiceListData: {
+            /** Items */
+            items: components["schemas"]["AdminInvoiceSummary"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /**
+         * AdminInvoiceListResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "created_at": "2026-12-20T10:00:05Z",
+         *             "currency": "INR",
+         *             "document_status": "ready",
+         *             "id": "11111111-1111-4111-8111-111111111111",
+         *             "invoice_number": "EMT/2026-27/000123",
+         *             "issued_at": "2026-12-20T10:01:00Z",
+         *             "paid_at": "2026-12-20T10:00:00Z",
+         *             "payment_provider": "razorpay",
+         *             "payment_reference": "pay_ABC123",
+         *             "purchase_id": "44444444-4444-4444-8444-444444444444",
+         *             "status": "issued",
+         *             "taxable_amount": "100.00",
+         *             "total_amount": "118.00",
+         *             "total_credited_coins": 110,
+         *             "total_tax": "18.00",
+         *             "user_email": "asha@example.com",
+         *             "user_id": "33333333-3333-4333-8333-333333333333",
+         *             "user_name": "Asha Nair"
+         *           }
+         *         ],
+         *         "pagination": {
+         *           "page": 1,
+         *           "page_size": 20,
+         *           "total": 1,
+         *           "total_pages": 1
+         *         }
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminInvoiceListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminInvoiceListData"];
+        };
+        /** AdminInvoiceSummary */
+        AdminInvoiceSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Number
+             * @description Set once the invoice is issued.
+             */
+            invoice_number: string | null;
+            /**
+             * Status
+             * @description issued invoices are final; review_required needs finance to check the tax inputs.
+             * @enum {string}
+             */
+            status: "pending" | "review_required" | "issued" | "failed";
+            /**
+             * Document Status
+             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
+             */
+            document_status: ("pending" | "processing" | "ready" | "failed") | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description App user who bought the coins.
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string | null;
+            /** User Name */
+            user_name: string | null;
+            /**
+             * Purchase Id
+             * Format: uuid
+             * @description The coin purchase this invoice is for.
+             */
+            purchase_id: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Payment Provider */
+            payment_provider: string | null;
+            /**
+             * Payment Reference
+             * @description Payment ID from the payment provider.
+             */
+            payment_reference: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Total Credited Coins */
+            total_credited_coins: number | null;
+            /**
+             * Taxable Amount
+             * @description Amount before tax, two decimals.
+             */
+            taxable_amount: string | null;
+            /** Total Tax */
+            total_tax: string | null;
+            /**
+             * Total Amount
+             * @description Amount paid including tax, two decimals.
+             */
+            total_amount: string | null;
         };
     };
     responses: never;
@@ -20293,6 +20675,242 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_invoices_api_v1_admin_invoices_get: {
+        parameters: {
+            query?: {
+                /** @description Invoice number, payment reference, email, name or UUID. */
+                search?: string | null;
+                /** @description Only invoices in this status. */
+                status?: ("pending" | "review_required" | "issued" | "failed") | null;
+                /** @description Only invoices whose PDF is in this state. */
+                document_status?: ("pending" | "processing" | "ready" | "failed") | null;
+                /** @description Only this app user's invoices. */
+                user_id?: string | null;
+                /** @description Issued (or created) at or after, ISO 8601. */
+                date_from?: string | null;
+                /** @description Issued (or created) before, ISO 8601. */
+                date_to?: string | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Invoices per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvoiceListResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    get_invoice_api_v1_admin_invoices__invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Invoice ID. */
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvoiceDetailResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No such invoice, or its PDF is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    download_invoice_api_v1_admin_invoices__invoice_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Invoice ID. */
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No such invoice, or its PDF is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description The invoice isn't issued yet or its PDF is still being generated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
             };
         };
     };

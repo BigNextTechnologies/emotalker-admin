@@ -1,7 +1,7 @@
 import { http, HttpResponse, type DefaultBodyType, type StrictRequest } from 'msw';
 import { hasPermission, type Permission } from '@/auth/permissions';
 import type { MockDb } from './db';
-import { mockPanPdf } from './data';
+import { mockPanPdf, samplePdf } from './data';
 
 const A = '*/api/v1/admin';
 
@@ -558,6 +558,52 @@ export function createHandlers(db: MockDb) {
       Object.assign(ref, { status: 'rejected', rejected_at: now, rejection_reason: reason, reviewed_at: now, reviewed_by_admin_id: r.admin.id });
       audit(r.admin.id, 'referrals.reject', 'referral', ref.id, { status: before }, { status: 'rejected', reason });
       return HttpResponse.json(ref);
+    }),
+
+    // ---- invoices (read-only; PDF downloads are audited)
+    http.get(`${A}/invoices`, ({ request }) => {
+      const r = auth(request, 'invoices.read');
+      if (r.error) return r.error;
+      const p = new URL(request.url).searchParams;
+      let items = db.invoices;
+      const q = p.get('search')?.trim().toLowerCase();
+      if (q) {
+        items = items.filter((x) =>
+          [x.id, x.user_id, x.purchase_id].includes(q) ||
+          [x.invoice_number, x.payment_reference, x.user_email, x.user_name].some((v) => v?.toLowerCase().includes(q)),
+        );
+      }
+      const userId = p.get('user_id');
+      if (userId) items = items.filter((x) => x.user_id === userId);
+      const status = p.get('status');
+      if (status) items = items.filter((x) => x.status === status);
+      const pdf = p.get('document_status');
+      if (pdf) items = items.filter((x) => x.document_status === pdf);
+      const from = p.get('date_from');
+      if (from) items = items.filter((x) => Date.parse(x.issued_at ?? x.created_at) >= Date.parse(from));
+      const to = p.get('date_to');
+      if (to) items = items.filter((x) => Date.parse(x.issued_at ?? x.created_at) < Date.parse(to));
+      const { data, pagination } = pageOf(items, Number(p.get('page') ?? 1), Number(p.get('page_size') ?? 20));
+      return HttpResponse.json({ success: true, data: { items: data, pagination } });
+    }),
+    http.get(`${A}/invoices/:id/download`, ({ request, params }) => {
+      const r = auth(request, 'invoices.read');
+      if (r.error) return r.error;
+      const invoice = db.invoices.find((x) => x.id === params.id);
+      if (!invoice) return detail(404, 'Resource not found');
+      if (invoice.status !== 'issued' || invoice.document_status !== 'ready') {
+        return detail(409, 'The invoice PDF is still being generated. Please try again later.');
+      }
+      audit(r.admin.id, 'invoice.pdf.download', 'wallet_invoice', invoice.id, null, { invoice_number: invoice.invoice_number, user_id: invoice.user_id });
+      return new HttpResponse(samplePdf(`TAX INVOICE ${invoice.invoice_number} - SAMPLE`), {
+        headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' },
+      });
+    }),
+    http.get(`${A}/invoices/:id`, ({ request, params }) => {
+      const r = auth(request, 'invoices.read');
+      if (r.error) return r.error;
+      const invoice = db.invoices.find((x) => x.id === params.id);
+      return invoice ? HttpResponse.json({ success: true, data: invoice }) : detail(404, 'Resource not found');
     }),
 
     // ---- payouts and host earnings
