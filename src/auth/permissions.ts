@@ -28,6 +28,8 @@ export const BACKEND_PERMISSIONS = [
   'kyc_documents.read',
   'payouts.read',
   'payouts.manage',
+  'referrals.read',
+  'referrals.manage',
 ] as const;
 
 /**
@@ -58,10 +60,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'kyc_documents.read',
     'payouts.read',
     'payouts.manage',
+    'referrals.read',
+    'referrals.manage',
   ],
   admin: [],
   support: ['users.block'],
-  finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage'],
+  finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage', 'referrals.read'],
 };
 
 const UI_GRANTS: Record<Role, readonly Permission[]> = {
@@ -113,5 +117,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'kyc_documents.read': "See a host's KYC verification details and view their PAN card",
   'payouts.read': 'See host earnings and payout requests',
   'payouts.manage': 'Approve (sends money) or reject host payout requests, and re-check transfers',
+  'referrals.read': 'See referrals, rewards, the referral funnel and program settings, and export referrals',
+  'referrals.manage': 'Approve (credits coins) or reject held referrals, and change referral program settings',
   'reports.view': 'See report moderation (needs a backend update)',
 };

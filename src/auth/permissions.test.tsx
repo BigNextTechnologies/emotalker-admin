@@ -11,6 +11,9 @@ describe('permission map', () => {
     expect(hasPermission('finance', 'offers.read')).toBe(true);
     expect(hasPermission('finance', 'offers.manage')).toBe(false);
     expect(hasPermission('finance', 'payouts.manage')).toBe(true);
+    expect(hasPermission('finance', 'referrals.read')).toBe(true);
+    expect(hasPermission('finance', 'referrals.manage')).toBe(false);
+    expect(hasPermission('support', 'referrals.read')).toBe(false);
     expect(hasPermission('super_admin', 'payouts.read')).toBe(true);
     expect(hasPermission('support', 'payouts.read')).toBe(false);
     expect(permissionsFor('admin')).toEqual([]);
@@ -29,17 +32,18 @@ describe('permission gating in the UI', () => {
     signInAs('super_admin');
     renderApp('/users/b0000000-0000-4000-8000-000000000002');
     const n = await nav();
-    for (const label of ['Users', 'Offers', 'Host payouts', 'Admins', 'Audit logs']) expect(n.getByText(label)).toBeInTheDocument();
+    for (const label of ['Users', 'Offers', 'Referrals', 'Host payouts', 'Admins', 'Audit logs']) expect(n.getByText(label)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /edit/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^block$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
   });
 
-  it('finance sees Offers and Payouts only, and no offer edit controls', async () => {
+  it('finance sees Offers, Referrals and Payouts only, and no offer edit controls', async () => {
     signInAs('finance');
     renderApp('/offers?tab=rules');
     const n = await nav();
     expect(n.getByText('Offers')).toBeInTheDocument();
+    expect(n.getByText('Referrals')).toBeInTheDocument();
     expect(n.getByText('Host payouts')).toBeInTheDocument();
     expect(n.queryByText('Users')).not.toBeInTheDocument();
     expect(n.queryByText('Admins')).not.toBeInTheDocument();

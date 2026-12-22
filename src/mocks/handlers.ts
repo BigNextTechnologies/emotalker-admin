@@ -74,6 +74,25 @@ export function createHandlers(db: MockDb) {
     items.sort((a, b) => String(a[key] ?? '').localeCompare(String(b[key] ?? '')) * dir);
     return items;
   }
+  function filterReferrals(url: URL) {
+    const p = url.searchParams;
+    let rows = [...db.referrals];
+    const status = p.get('status');
+    if (status) rows = rows.filter((x) => x.status === status);
+    const flagged = p.get('flagged');
+    if (flagged) rows = rows.filter((x) => x.flagged === (flagged === 'true'));
+    const source = p.get('source');
+    if (source) rows = rows.filter((x) => x.attribution_source === source);
+    const q = p.get('search')?.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((x) =>
+        [x.id, x.referral_code, x.referrer.user_id, x.referred.user_id, x.referrer.name, x.referrer.email, x.referred.name, x.referred.email].some((v) => v?.toLowerCase().includes(q)),
+      );
+    }
+    const sort = (p.get('sort_by') ?? 'created_at') as 'created_at' | 'qualified_at' | 'rewarded_at';
+    const dir = p.get('sort_order') === 'asc' ? 1 : -1;
+    return rows.sort((a, b) => dir * (a[sort] ?? '').localeCompare(b[sort] ?? ''));
+  }
   const findUser = (id: string | readonly string[] | undefined) => db.users.find((u) => u.id === id);
   const money = (paise: number) => ({ paise, inr: (paise / 100).toFixed(2) });
   function pageOf<T>(items: T[], page: number, size: number) {
@@ -415,6 +434,130 @@ export function createHandlers(db: MockDb) {
     http.get(`${A}/reports/:id/actions`, () => {
       if (!db.reportsAcceptAdminTokens) return detail(403, 'Administrator access required.');
       return HttpResponse.json({ success: true, message: 'ok', data: [], pagination: { page: 1, limit: 20, total_count: 0, total_pages: 0 } });
+    }),
+
+    // ---- referrals (fixed paths before /:id)
+    http.get(`${A}/referrals/settings`, ({ request }) => {
+      const r = auth(request, 'referrals.read');
+      if (r.error) return r.error;
+      return HttpResponse.json(db.referralSettings);
+    }),
+    http.patch(`${A}/referrals/settings`, async ({ request }) => {
+      const r = auth(request, 'referrals.manage');
+      if (r.error) return r.error;
+      const body = (await request.json()) as Record<string, unknown>;
+      const nullable = ['max_referrals_per_user', 'campaign_start_at', 'campaign_end_at'];
+      for (const [k, v] of Object.entries(body)) {
+        if (!(k in db.referralSettings) || k === 'updated_at') return unprocessable(k, 'Extra inputs are not permitted');
+        if (v === null && !nullable.includes(k)) return unprocessable(k, `${k} cannot be null`);
+        if (k === 'referrer_reward_coins' && typeof v === 'number' && (v < 1 || v > 100000)) return unprocessable(k, 'Input should be less than or equal to 100000');
+      }
+      const next = { ...db.referralSettings, ...body };
+      if (next.campaign_start_at && next.campaign_end_at && Date.parse(next.campaign_end_at) <= Date.parse(next.campaign_start_at)) {
+        return detail(422, 'Invalid referral settings: campaign_end_at must be after campaign_start_at');
+      }
+      const before = { ...db.referralSettings };
+      db.referralSettings = { ...next, updated_at: new Date().toISOString() } as typeof db.referralSettings;
+      audit(r.admin.id, 'referrals.settings.update', 'referral_settings', null, before, db.referralSettings);
+      return HttpResponse.json(db.referralSettings);
+    }),
+    http.get(`${A}/referrals/stats`, ({ request }) => {
+      const r = auth(request, 'referrals.read');
+      if (r.error) return r.error;
+      const p = new URL(request.url).searchParams;
+      const to = p.get('date_to') ? Date.parse(p.get('date_to')!) : Date.now();
+      const from = p.get('date_from') ? Date.parse(p.get('date_from')!) : to - 30 * 86_400_000;
+      const rows = db.referrals.filter((x) => Date.parse(x.created_at) >= from && Date.parse(x.created_at) < to);
+      const count = (s: string) => rows.filter((x) => x.status === s).length;
+      const rewarded = count('rewarded');
+      const coins = rows.flatMap((x) => x.rewards).filter((w) => w.status === 'credited').reduce((t, w) => t + w.coins, 0);
+      const days = new Map<string, { date: string; links_opened: number; registrations: number; rewarded: number }>();
+      for (const x of rows) {
+        const date = x.created_at.slice(0, 10);
+        const d = days.get(date) ?? { date, links_opened: 0, registrations: 0, rewarded: 0 };
+        d.links_opened += 3;
+        d.registrations += 1;
+        if (x.status === 'rewarded') d.rewarded += 1;
+        days.set(date, d);
+      }
+      const top = new Map<string, { user_id: string; name: string | null; referrals: number; rewarded: number; coins_earned: number }>();
+      for (const x of rows) {
+        const t = top.get(x.referrer.user_id) ?? { user_id: x.referrer.user_id, name: x.referrer.name, referrals: 0, rewarded: 0, coins_earned: 0 };
+        t.referrals += 1;
+        if (x.status === 'rewarded') t.rewarded += 1;
+        t.coins_earned += x.referrer_coins;
+        top.set(x.referrer.user_id, t);
+      }
+      return HttpResponse.json({
+        date_from: new Date(from).toISOString(),
+        date_to: new Date(to).toISOString(),
+        funnel: {
+          links_created: rows.length * 2, links_shared: rows.length * 2, links_opened: rows.length * 3, installs_attributed: rows.length,
+          registrations: rows.length, qualified: count('qualified') + rewarded, rewarded, rejected: count('rejected'), expired: count('expired'),
+          held_for_review: rows.filter((x) => x.status === 'qualified' && x.flagged).length, coins_awarded: coins,
+          registration_to_reward_rate: rows.length ? rewarded / rows.length : 0,
+        },
+        daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
+        top_referrers: [...top.values()].sort((a, b) => b.referrals - a.referrals).slice(0, 10),
+      });
+    }),
+    http.get(`${A}/referrals/export.csv`, ({ request }) => {
+      const r = auth(request, 'referrals.read');
+      if (r.error) return r.error;
+      const rows = filterReferrals(new URL(request.url));
+      audit(r.admin.id, 'referrals.export', 'referral', null, null, { rows: rows.length });
+      const csv = ['id,referral_code,status,referrer_email,referred_email,flagged', ...rows.map((x) => [x.id, x.referral_code, x.status, x.referrer.email, x.referred.email, x.flagged].join(','))].join('\n');
+      return new HttpResponse(csv, { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="emotalker-referrals.csv"' } });
+    }),
+    http.get(`${A}/referrals`, ({ request }) => {
+      const r = auth(request, 'referrals.read');
+      if (r.error) return r.error;
+      const url = new URL(request.url);
+      const page = Number(url.searchParams.get('page') ?? 1);
+      const limit = Number(url.searchParams.get('limit') ?? 25);
+      const rows = filterReferrals(url);
+      return HttpResponse.json({ items: rows.slice((page - 1) * limit, page * limit).map(({ rewards: _r, events: _e, reviewed_by_admin_id: _a, reviewed_at: _t, ...item }) => item), total: rows.length, page, limit });
+    }),
+    http.get(`${A}/referrals/:id`, ({ request, params }) => {
+      const r = auth(request, 'referrals.read');
+      if (r.error) return r.error;
+      const ref = db.referrals.find((x) => x.id === params.id);
+      return ref ? HttpResponse.json(ref) : detail(404, 'Referral not found.');
+    }),
+    http.post(`${A}/referrals/:id/approve`, ({ request, params }) => {
+      const r = auth(request, 'referrals.manage');
+      if (r.error) return r.error;
+      const ref = db.referrals.find((x) => x.id === params.id);
+      if (!ref) return detail(404, 'Referral not found.');
+      if (ref.status !== 'qualified') return detail(409, 'This referral is not awaiting approval.');
+      const now = new Date().toISOString();
+      const s = db.referralSettings;
+      Object.assign(ref, {
+        status: 'rewarded', rewarded_at: now, reviewed_at: now, reviewed_by_admin_id: r.admin.id,
+        referrer_coins: s.referrer_reward_coins, referred_coins: s.referred_user_reward_coins,
+        rewards: [
+          { user_id: ref.referrer.user_id, reward_type: 'referrer', coins: s.referrer_reward_coins, status: 'credited', wallet_transaction_id: crypto.randomUUID(), created_at: now },
+          { user_id: ref.referred.user_id, reward_type: 'referred', coins: s.referred_user_reward_coins, status: 'credited', wallet_transaction_id: crypto.randomUUID(), created_at: now },
+        ],
+      });
+      audit(r.admin.id, 'referrals.approve', 'referral', ref.id, { status: 'qualified' }, { status: 'rewarded' });
+      return HttpResponse.json(ref);
+    }),
+    http.post(`${A}/referrals/:id/reject`, async ({ request, params }) => {
+      const r = auth(request, 'referrals.manage');
+      if (r.error) return r.error;
+      const body = (await request.json()) as { reason?: string };
+      const reason = body.reason?.trim() ?? '';
+      if (reason.length < 3) return unprocessable('reason', 'String should have at least 3 characters');
+      if (reason.length > 60) return unprocessable('reason', 'String should have at most 60 characters');
+      const ref = db.referrals.find((x) => x.id === params.id);
+      if (!ref) return detail(404, 'Referral not found.');
+      if (!['pending', 'registered', 'qualified'].includes(ref.status)) return detail(409, 'This referral was already rewarded, rejected or expired.');
+      const before = ref.status;
+      const now = new Date().toISOString();
+      Object.assign(ref, { status: 'rejected', rejected_at: now, rejection_reason: reason, reviewed_at: now, reviewed_by_admin_id: r.admin.id });
+      audit(r.admin.id, 'referrals.reject', 'referral', ref.id, { status: before }, { status: 'rejected', reason });
+      return HttpResponse.json(ref);
     }),
 
     // ---- payouts and host earnings

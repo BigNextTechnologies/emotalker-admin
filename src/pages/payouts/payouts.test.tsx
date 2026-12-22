@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp, signInAs } from '@/test/render';
-import { db } from '@/mocks/server';
+import { http, HttpResponse } from 'msw';
+import { db, server } from '@/mocks/server';
 
 function pendingPayout() {
   return db.payouts.find((p) => p.status === 'PENDING_APPROVAL')!;
@@ -66,6 +67,14 @@ describe('Payout review', () => {
 });
 
 describe('Host earnings', () => {
+  it('says the backend needs updating when the earnings API is missing', async () => {
+    server.use(http.get('*/api/v1/admin/host-earnings', () => HttpResponse.json({ detail: 'Not Found' }, { status: 404 })));
+    signInAs('finance');
+    renderApp('/payouts?tab=hosts');
+    expect(await screen.findByText('Host earnings need a backend update', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Totals across hosts' })).not.toBeInTheDocument();
+  });
+
   it('lists hosts with balances and totals, and opens one host in a side panel', async () => {
     signInAs('finance');
     renderApp('/payouts?tab=hosts');

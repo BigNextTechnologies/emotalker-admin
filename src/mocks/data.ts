@@ -378,3 +378,74 @@ export function seedPayouts(hosts: MockHost[], users: UserDetail[]): Payout[] {
   });
   return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
+
+type ReferralDetail = Schemas['AdminReferralDetail'];
+export type ReferralSettings = Schemas['ReferralSettingsData'];
+
+export function seedReferralSettings(): ReferralSettings {
+  return {
+    enabled: true,
+    referrer_reward_coins: 100,
+    referred_user_reward_coins: 50,
+    max_referrals_per_user: 50,
+    minimum_account_age_days: 0,
+    qualification_event: 'paid_call_purchased_coins',
+    min_call_seconds: 60,
+    claim_window_hours: 24,
+    qualification_window_days: 30,
+    campaign_start_at: null,
+    campaign_end_at: null,
+    max_attributions_per_ip_per_day: 5,
+    max_referrals_per_referrer_per_day: 10,
+    updated_at: iso(12),
+  };
+}
+
+/** A spread of every status, with some qualified referrals held by the fraud checks. */
+export function seedReferrals(users: UserDetail[]): ReferralDetail[] {
+  const live = users.filter((u) => u.status === 'active');
+  const statuses: ReferralDetail['status'][] = ['rewarded', 'qualified', 'registered', 'rewarded', 'pending', 'qualified', 'rejected', 'expired', 'rewarded', 'registered'];
+  const sources = ['install_referrer', 'link', 'manual', 'signup'];
+  const party = (u: UserDetail) => ({ user_id: u.id, name: u.name, email: u.email });
+  return Array.from({ length: 34 }, (_, i) => {
+    const referrer = live[i % 6]!;
+    const referred = live[6 + (i % (live.length - 6))]!;
+    const status = statuses[i % statuses.length]!;
+    const flagged = status === 'qualified' || (status === 'rejected' && i % 2 === 0) || (status === 'rewarded' && i % 9 === 0);
+    const created = at(i % 28, 9 + (i % 8));
+    const qualified = status === 'qualified' || status === 'rewarded' ? at(Math.max(0, (i % 28) - 1), 18) : null;
+    const rewarded = status === 'rewarded' ? qualified : null;
+    const rewards: ReferralDetail['rewards'] = rewarded
+      ? [
+          { user_id: referrer.id, reward_type: 'referrer', coins: 100, status: 'credited', wallet_transaction_id: uuid(i + 1, 'w1'), created_at: rewarded },
+          { user_id: referred.id, reward_type: 'referred', coins: 50, status: 'credited', wallet_transaction_id: uuid(i + 1, 'w2'), created_at: rewarded },
+        ]
+      : [];
+    return {
+      id: uuid(i + 1, 'r0'),
+      referral_code: referrer.referral.active_codes[0] ?? `ET${i}`,
+      status,
+      referrer: party(referrer),
+      referred: party(referred),
+      attribution_source: sources[i % sources.length]!,
+      attribution_campaign: i % 5 === 0 ? 'diwali-2026' : null,
+      flagged,
+      flag_reasons: flagged ? (i % 2 ? ['ip_velocity'] : ['referrer_velocity', 'ip_velocity']) : [],
+      created_at: created,
+      qualified_at: qualified,
+      rewarded_at: rewarded,
+      rejected_at: status === 'rejected' ? at(i % 28, 20) : null,
+      rejection_reason: status === 'rejected' ? 'duplicate_device' : null,
+      expired_at: status === 'expired' ? at(Math.max(0, (i % 28) - 2), 0) : null,
+      referrer_coins: rewarded ? 100 : 0,
+      referred_coins: rewarded ? 50 : 0,
+      rewards,
+      events: [
+        { event_type: 'link_shared', channel: i % 2 ? 'whatsapp' : 'instagram', created_at: created },
+        { event_type: 'link_opened', channel: null, created_at: created },
+      ],
+      reviewed_by_admin_id: status === 'rejected' ? uuid(1, 'a0') : null,
+      reviewed_at: status === 'rejected' ? at(i % 28, 20) : null,
+    };
+  }).sort((a, b) => b.created_at.localeCompare(a.created_at));
+}

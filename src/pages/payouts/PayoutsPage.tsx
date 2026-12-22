@@ -15,6 +15,7 @@ import { useCan } from '@/auth/AuthProvider';
 import { Can } from '@/auth/Can';
 import { UserHostEarningsCard } from '@/pages/users/UserHostEarningsCard';
 import { Card } from '@/components/ui/card';
+import { isApiError } from '@/api/errors';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -147,6 +148,8 @@ function HostEarningsTab() {
   const query = { search: f.search, sort: f.sort, page: f.page, page_size: f.limit };
   const q = useQuery({ queryKey: ['host-earnings', 'list', query], queryFn: ({ signal }) => listHostEarnings(query, signal), placeholderData: keepPreviousData });
   const d = q.data;
+  // The list route never answers 404, so a 404 means the API predates it.
+  const notDeployed = isApiError(q.error) && q.error.status === 404;
 
   const columns: ColumnDef<HostEarningsRow, unknown>[] = [
     {
@@ -168,6 +171,23 @@ function HostEarningsTab() {
     { id: 'last', header: 'Last earned', meta: { hideOnMobile: true }, cell: ({ row }) => <RelativeTime value={row.original.last_earned_at} /> },
   ];
 
+  if (notDeployed) {
+    return (
+      <Card>
+        <EmptyState
+          title="Host earnings need a backend update"
+          hint={
+            <>
+              The API at this address doesn't have <span className="font-mono">/api/v1/admin/host-earnings</span> yet. It's on backend branch{' '}
+              <span className="font-mono">feat/admin-host-earnings</span>; once that's merged and deployed, this tab and the earnings card on host user pages
+              start working. Reviewing payouts works now.
+            </>
+          }
+        />
+      </Card>
+    );
+  }
+
   return (
     <>
       <section aria-label="Totals across hosts" className="mb-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -183,9 +203,9 @@ function HostEarningsTab() {
             <Total label="Withdrawn" value={d.totals.withdrawn.inr} />
             <Total label="Total earned" value={d.totals.total_earned.inr} />
           </>
-        ) : (
+        ) : q.isLoading ? (
           Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-20 rounded-card" />)
-        )}
+        ) : null}
       </section>
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_220px]">
         <div className="space-y-1.5">

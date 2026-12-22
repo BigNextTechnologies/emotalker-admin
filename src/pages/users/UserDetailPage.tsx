@@ -199,7 +199,17 @@ export function UserDetailPage() {
                   </Link>
                 ) : null}
               </Row>
-              <Row label="People referred">{formatNumber(user.referral.referred_users_count)}</Row>
+              <Row label="People referred">
+                {formatNumber(user.referral.referred_users_count)}
+                {can('referrals.read') && (
+                  <>
+                    {' · '}
+                    <Link to={`/referrals?tab=all&search=${user.id}`} className="font-bold text-rose hover:underline">
+                      See referrals
+                    </Link>
+                  </>
+                )}
+              </Row>
             </dl>
           </CardContent>
         </Card>

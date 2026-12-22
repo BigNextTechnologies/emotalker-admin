@@ -1,6 +1,6 @@
 # EmoTalker Admin
 
-The internal admin panel for EmoTalker, the live audio/video calling app by BigNext Technologies. Staff use it to find and manage app users, manage admin accounts, tune personalised coin offers, read the audit log and, once the backend is ready, moderate reports.
+The internal admin panel for EmoTalker, the live audio/video calling app by BigNext Technologies. Staff use it to find and manage app users, manage admin accounts, tune personalised coin offers, review host payouts, run the referral program, read the audit log and, once the backend is ready, moderate reports.
 
 It's a static single-page app (Vite + React 18 + TypeScript) that talks to the FastAPI backend in `bignextio/talkbee-backend` under `/api/v1/admin`.
 
@@ -74,7 +74,7 @@ src/
 
 - **Types come from the spec.** Every request and response type is `Schemas['…']` or `QueryOf<path, method>` from the generated file. Don't hand-write one the spec already defines.
 - **One HTTP wrapper**, `apiFetch`. It adds the bearer token and `Accept-Language`, parses JSON, and throws `ApiError` (`status`, `message`, `fieldErrors` for 422s, `retryAfterSeconds`). `apiEnvelope` unwraps `{success, message, data}`. The offers routes return bare objects, so they use `apiFetch` directly.
-- **Server state** lives in TanStack Query. Mutations invalidate by key prefix (`['users']`, `['admins']`, `['offers']`, `['reports']`).
+- **Server state** lives in TanStack Query. Mutations invalidate by key prefix (`['users']`, `['admins']`, `['offers']`, `['reports']`, `['payouts']`, `['referrals']`).
 - **Filters live in the URL** (`useUrlState`), so any view can be shared as a link.
 - **Dates**: the API sends and receives UTC; the panel shows Asia/Kolkata, with UTC on hover. Date pickers on the Users page are UTC dates because that's what the API filters on. Elsewhere they're IST days, sent as `+05:30` timestamps.
 - **Money**: coins always show a marigold dot and the word "coins". Rupees use ₹ with en-IN grouping. They never share a column.
