@@ -428,6 +428,14 @@ export function seedReferrals(users: UserDetail[]): ReferralDetail[] {
       : [];
     return {
       id: uuid(i + 1, 'r0'),
+      kind: 'organic' as const,
+      campaign_id: null,
+      campaign_name: null,
+      campaign_batch_id: null,
+      snapshot_referrer_coins: null,
+      snapshot_friend_coins: null,
+      snapshot_qualification_event: null,
+      rules_snapshot: null,
       referral_code: referrer.referral.active_codes[0] ?? `ET${i}`,
       status,
       referrer: party(referrer),

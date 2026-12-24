@@ -54,6 +54,11 @@ const FLAG_REASONS: Record<string, string> = {
   same_device: 'Same device as the referrer',
   duplicate_device: 'Device already used by another account',
   self_referral: 'Looks like a self-referral',
+  network_limit: 'Campaign: many signups from one network today',
+  review_threshold: 'Campaign: over its daily review threshold',
+  manual_review: 'Campaign holds every referral for review',
+  beneficiary_ineligible: 'Campaign reward account is not active',
+  beneficiary_too_new: 'Campaign reward account is too new',
 };
 export function flagReasonLabel(reason: string): string {
   return FLAG_REASONS[reason] ?? humanize(reason);
@@ -64,6 +69,7 @@ const SOURCES: Record<string, string> = {
   link: 'Shared link',
   manual: 'Code entered',
   signup: 'At signup',
+  legacy_utm: 'Campaign tag (older app or poster)',
 };
 export function sourceLabel(source: string | null | undefined): string {
   return source ? (SOURCES[source] ?? humanize(source)) : '—';
@@ -79,6 +85,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Party({ label, party, onNavigate }: { label: string; party: Referral['referrer']; onNavigate: () => void }) {
+  if (!party) return <Row label={label}>Nobody (this campaign rewards only the new user)</Row>;
   return (
     <Row label={label}>
       <span className="block font-bold">{party.name || 'No name'}</span>
@@ -209,12 +216,38 @@ export function ReferralSheet({ referralId, onClose }: { referralId: string; onC
               <section>
                 <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-mute">People</h3>
                 <dl>
-                  <Party label="Referrer" party={r.referrer} onNavigate={onClose} />
-                  <Party label="Invited friend" party={r.referred} onNavigate={onClose} />
+                  <Party label={r.kind === 'campaign' ? 'Reward account' : 'Referrer'} party={r.referrer} onNavigate={onClose} />
+                  <Party label={r.kind === 'campaign' ? 'New user' : 'Invited friend'} party={r.referred} onNavigate={onClose} />
                   <Row label="Came from">{sourceLabel(r.attribution_source)}</Row>
-                  <Row label="Campaign">{r.attribution_campaign}</Row>
+                  {r.kind === 'campaign' && r.campaign_id ? (
+                    <Row label="Marketing campaign">
+                      <Can permission="marketing.read" fallback={<span>{r.campaign_name}</span>}>
+                        <Link to={`/campaigns/${r.campaign_id}`} className="font-bold text-rose hover:underline" onClick={onClose}>
+                          {r.campaign_name || 'Open campaign'}
+                        </Link>
+                      </Can>
+                    </Row>
+                  ) : (
+                    <Row label="Campaign tag">{r.attribution_campaign}</Row>
+                  )}
                 </dl>
               </section>
+
+              {r.kind === 'campaign' && (
+                <section>
+                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-mute">Fixed at sign-up</h3>
+                  <p className="mb-1 text-xs text-soft">This referral pays what the campaign offered when the user joined, even if the campaign changed since.</p>
+                  <dl>
+                    <Row label="Reward account gets">
+                      <Coins value={r.snapshot_referrer_coins ?? 0} />
+                    </Row>
+                    <Row label="New user gets">
+                      <Coins value={r.snapshot_friend_coins ?? 0} />
+                    </Row>
+                    <Row label="Qualifies on">{r.snapshot_qualification_event ? humanize(r.snapshot_qualification_event) : null}</Row>
+                  </dl>
+                </section>
+              )}
 
               <section>
                 <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-mute">Rewards</h3>
@@ -223,7 +256,10 @@ export function ReferralSheet({ referralId, onClose }: { referralId: string; onC
                 ) : (
                   <dl>
                     {r.rewards.map((w) => (
-                      <Row key={`${w.reward_type}-${w.user_id}`} label={w.reward_type === 'referrer' ? 'To the referrer' : 'To the friend'}>
+                      <Row
+                        key={`${w.reward_type}-${w.user_id}`}
+                        label={w.reward_type === 'referrer' ? (r.kind === 'campaign' ? 'To the reward account' : 'To the referrer') : r.kind === 'campaign' ? 'To the new user' : 'To the friend'}
+                      >
                         <Coins value={w.coins} /> <span className="text-xs text-soft">· {humanize(w.status)}</span>
                         <span className="block text-xs text-soft">
                           <ExactTime value={w.created_at} />
@@ -277,8 +313,10 @@ export function ReferralSheet({ referralId, onClose }: { referralId: string; onC
                 description={
                   <div className="space-y-2">
                     <p>
-                      Both people get their referral coins now, at the current reward amounts in Settings. Coins go straight into their wallets and can't be
-                      taken back here.
+                      {r.kind === 'campaign'
+                        ? 'The coins fixed when this user joined the campaign are credited now. '
+                        : 'Both people get their referral coins now, at the current reward amounts in Settings. '}
+                      Coins go straight into their wallets and can't be taken back here.
                     </p>
                     {r.flagged && <p>This referral has fraud signals. Check them before you approve.</p>}
                   </div>

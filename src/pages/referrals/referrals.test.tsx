@@ -5,12 +5,12 @@ import { http, HttpResponse } from 'msw';
 import { renderApp, signInAs } from '@/test/render';
 import { db, server } from '@/mocks/server';
 
-const held = () => db.referrals.find((r) => r.status === 'qualified' && r.flagged)!;
+const held = () => db.referrals.find((r) => r.kind === 'organic' && r.status === 'qualified' && r.flagged)!;
 
 async function openReferral(r: ReturnType<typeof held>, tableName: RegExp | string = 'Referrals held for review') {
   const table = await screen.findByRole('table', { name: tableName }, { timeout: 3000 });
   const user = userEvent.setup();
-  const link = (await within(table).findAllByRole('link', { name: `Open referral of ${r.referred.name} by ${r.referrer.name}` }))[0]!;
+  const link = (await within(table).findAllByRole('link', { name: `Open referral of ${r.referred.name} by ${r.kind === 'campaign' ? r.campaign_name : r.referrer?.name}` }))[0]!;
   await user.click(link);
   return { user, sheet: await screen.findByRole('dialog') };
 }
@@ -87,8 +87,8 @@ describe('Referral review', () => {
     signInAs('super_admin');
     const r = db.referrals[0]!;
     renderApp(`/referrals?tab=all&search=${r.referral_code}`);
-    const table = await screen.findByRole('table', { name: 'Referrals' }, { timeout: 3000 });
-    const expected = db.referrals.filter((x) => x.referral_code === r.referral_code).length;
+    const table = await screen.findByRole('table', { name: 'Organic referrals' }, { timeout: 3000 });
+    const expected = db.referrals.filter((x) => x.kind === 'organic' && x.referral_code === r.referral_code).length;
     await waitFor(() => expect(within(table).getAllByRole('link')).toHaveLength(Math.min(expected, 25)));
   });
 

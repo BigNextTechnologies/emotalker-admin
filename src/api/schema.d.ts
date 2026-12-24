@@ -1373,9 +1373,75 @@ export interface paths {
         put?: never;
         /**
          * Verify Coin Purchase
-         * @description Confirms a Razorpay Checkout payment using the signature Checkout returned, then credits the purchased coins once. Safe to retry. Requires a Bearer access token.
+         * @description Confirms a Razorpay Checkout payment using the signature Checkout returned, checks capture with Razorpay and credits coins once. On 503 retain the purchase, order, payment and signature and retry verification without starting another payment. Requires a Bearer access token.
          */
         post: operations["verify_coin_purchase_api_v1_wallet_purchase_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my invoices
+         * @description Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_invoices_api_v1_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my invoice details
+         * @description Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["invoice_details_api_v1_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download my invoice PDF
+         * @description Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["download_invoice_api_v1_invoices__invoice_id__download_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1638,8 +1704,9 @@ export interface paths {
         get: operations["list_bonus_config_api_v1_admin_marketing_bonus_config_get"];
         put?: never;
         /**
-         * Create a campaign registration bonus
-         * @description Creates a campaign-specific registration bonus that overrides the global default for new users whose install referrer carries this campaign code. The global default already exists; change it with PATCH. Requires a Bearer access token for an admin with marketing.manage.
+         * Create a campaign registration bonus (retired)
+         * @deprecated
+         * @description Retired: a campaign's welcome bonus is now part of its marketing campaign. Create the campaign with POST /api/v1/admin/marketing/campaigns and set its signup_bonus. Always answers 409; the global default is still changed with PATCH. Requires a Bearer access token for an admin with marketing.manage.
          */
         post: operations["create_bonus_config_api_v1_admin_marketing_bonus_config_post"];
         delete?: never;
@@ -1663,7 +1730,7 @@ export interface paths {
         head?: never;
         /**
          * Update a registration bonus configuration
-         * @description Changes only the fields sent, for the global default or a campaign: amount, enable/disable, dates, limits, validity, minimum app version and texts. Applies to bonuses credited afterwards; bonuses already credited keep their amount and expiry. Requires a Bearer access token for an admin with marketing.manage.
+         * @description Changes only the fields sent, for the global default (or an unlinked legacy configuration): amount, enable/disable, dates, limits, validity, minimum app version and texts. Applies to bonuses credited afterwards; bonuses already credited keep their amount and expiry. A bonus that belongs to a marketing campaign answers 409 and is edited with the campaign. Requires a Bearer access token for an admin with marketing.manage.
          */
         patch: operations["update_bonus_config_api_v1_admin_marketing_bonus_config__config_id__patch"];
         trace?: never;
@@ -1708,6 +1775,360 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/marketing/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List marketing campaigns
+         * @description Campaigns newest first with their code, rewards and headline numbers to date: clicks, first opens, registrations, qualified referrals, referrals held for review and reward coins credited. Archived campaigns are listed only when status=archived. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["list_campaigns_api_v1_admin_marketing_campaigns_get"];
+        put?: never;
+        /**
+         * Create a marketing campaign
+         * @description Creates a draft campaign with its own referral code (custom or generated from the slug), rewards, qualification rule, limits and optional sign-up bonus. Nothing is accepted until it is activated. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["create_campaign_api_v1_admin_marketing_campaigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/code-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check whether a campaign code is free
+         * @description Tells whether a code can be used: 3-40 letters, digits, '-' or '_', not shaped like a user's ten-character code, and not used by any campaign (even retired) or user. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["code_availability_api_v1_admin_marketing_campaigns_code_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a marketing campaign
+         * @description All settings, the live code and its history, share link, beneficiary account, print batches with their links, expenses and sign-up bonus. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["get_campaign_api_v1_admin_marketing_campaigns__campaign_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a marketing campaign
+         * @description Changes only the fields sent. New values apply to referrals accepted afterwards; referrals already accepted keep the rewards and rules they were accepted under. The slug can change only in draft. Archived campaigns cannot be edited. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        patch: operations["update_campaign_api_v1_admin_marketing_campaigns__campaign_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate a campaign
+         * @description Starts accepting referrals with the campaign code. Checks the reward account, dates and timezone first. Requires a Bearer access token for an admin with marketing.manage. Request body: none.
+         */
+        post: operations["activate_campaign_api_v1_admin_marketing_campaigns__campaign_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause a campaign
+         * @description Stops accepting new referrals. Referrals already accepted can still qualify and be rewarded. Requires a Bearer access token for an admin with marketing.manage. Request body: none.
+         */
+        post: operations["pause_campaign_api_v1_admin_marketing_campaigns__campaign_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a campaign
+         * @description Ends the campaign. Accepted referrals can still qualify within their window; it can be reactivated. Requires a Bearer access token for an admin with marketing.manage. Request body: none.
+         */
+        post: operations["complete_campaign_api_v1_admin_marketing_campaigns__campaign_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a campaign
+         * @description Hides the campaign from the default list and makes it read-only. Accepted referrals still qualify. Requires a Bearer access token for an admin with marketing.manage. Request body: none.
+         */
+        post: operations["archive_campaign_api_v1_admin_marketing_campaigns__campaign_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a campaign's code
+         * @description Replaces the public code with a custom or generated one while the campaign is a draft or paused. The old code stops working and is never reused; referrals made with it keep it. Links and QR codes must be printed again. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["change_code_api_v1_admin_marketing_campaigns__campaign_id__code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a print or distribution batch
+         * @description A batch is a set of printed QR codes or a distribution drop. Its utm_content goes into the batch's link so clicks and sign-ups can be compared between batches; it cannot change later. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["add_batch_api_v1_admin_marketing_campaigns__campaign_id__batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a batch
+         * @description Changes a batch's name, location, quantity or notes. utm_content is fixed because it is printed. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        patch: operations["update_batch_api_v1_admin_marketing_campaigns__campaign_id__batches__batch_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a campaign expense
+         * @description Adds money spent on the campaign (printing, influencer fee and so on), in rupees, used for net contribution and ROI. Expenses are never deleted; void a wrong one. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["add_expense_api_v1_admin_marketing_campaigns__campaign_id__expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/expenses/{expense_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void a campaign expense
+         * @description Marks an expense as entered by mistake. It stays visible but no longer counts. Requires a Bearer access token for an admin with marketing.manage.
+         */
+        post: operations["void_expense_api_v1_admin_marketing_campaigns__campaign_id__expenses__expense_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campaign analytics
+         * @description Funnel, money and a daily series for the optional period, with an optional breakdown by batch, utm_source, utm_medium or utm_content. Clicks and first opens count when they happened; registrations and later activity are a cohort of users who registered in the period. Observed values come from recorded events and ledgers; estimated values are labelled and explained in definitions. At most 366 days. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["get_analytics_api_v1_admin_marketing_campaigns__campaign_id__analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campaign tracking events
+         * @description Clicks, first opens, registrations, qualifications, rewards and rejections recorded for the campaign, newest first. Hashes and IP data are never returned. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["get_events_api_v1_admin_marketing_campaigns__campaign_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Referrals from a campaign
+         * @description The campaign's referrals with both participants, the rewards fixed at sign-up, status and fraud flags. Shows users' names and emails, so it requires referrals.read as well as marketing.read. Approve or reject held ones with the referral review endpoints. Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_campaign_referrals_api_v1_admin_marketing_campaigns__campaign_id__referrals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{campaign_id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export campaign registrations as CSV
+         * @description One row per user attributed to the campaign in the optional period (up to 50,000): source, outcome, batch and UTM tags, referral status, coins credited and purchases. User IDs only, no names or emails. Formula-safe cells; the export is audited. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         */
+        get: operations["export_campaign_api_v1_admin_marketing_campaigns__campaign_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Register Push Token
+         * @description Save this phone's push token for the authenticated user (Bearer access token). Request body: platform, kind, token and optional app_version. Call it at every app start and whenever the token changes. For a host who is accepting calls, this keeps them available with the app closed: calls then ring the phone through the push.
+         */
+        put: operations["register_push_token_api_v1_devices_push_token_put"];
+        post?: never;
+        /**
+         * Remove Push Token
+         * @description Remove this phone's push token from the authenticated user (Bearer access token), for example before signing out. Request body: kind and token. A host with no phone left to ring stops being available once the app closes.
+         */
+        delete: operations["remove_push_token_api_v1_devices_push_token_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/kyc/users/{user_id}": {
         parameters: {
             query?: never;
@@ -1744,6 +2165,118 @@ export interface paths {
          *     Authentication: Bearer access token required.
          */
         get: operations["download_pan_document_api_v1_admin_kyc_users__user_id__pan_document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bank-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bank Verifications
+         * @description Newest first, optionally for one user or one status. Requires bank_verifications.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_bank_verifications_api_v1_admin_bank_verifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bank-verifications/{verification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bank Verification
+         * @description One verification with its user. Recorded in the admin audit log. Requires bank_verifications.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_bank_verification_api_v1_admin_bank_verifications__verification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Invoices
+         * @description Customer invoices for coin purchases, newest first (by issue date, else creation date). search matches part of the invoice number, payment reference, user email or name, or an exact invoice, user or purchase UUID. Requires a Bearer access token and invoices.read. Request body: none.
+         */
+        get: operations["list_invoices_api_v1_admin_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invoice
+         * @description One invoice with the seller, buyer, line items and tax exactly as printed on the PDF. Requires a Bearer access token and invoices.read. Request body: none.
+         */
+        get: operations["get_invoice_api_v1_admin_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices/{invoice_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Invoice PDF
+         * @description The archived invoice PDF, as application/pdf, verified against its stored checksum. Every download is recorded in the admin audit log. Needs WALLET_INVOICE_DOWNLOAD_ENABLED. Requires invoices.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["download_invoice_api_v1_admin_invoices__invoice_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1979,9 +2512,29 @@ export interface paths {
         put?: never;
         /**
          * Record a referral link click (Worker only)
-         * @description Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Request body: referral_code.
+         * @description Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Campaign clicks also store the link's UTM tags, its print batch (utm_content) and a hash of the Worker's visitor key. Request body: referral_code and optional utm_source, utm_medium, utm_campaign, utm_content, visitor_key.
          */
         post: operations["link_opened_api_v1_referrals_link_opened_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/referrals/first-open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the first open of a campaign install
+         * @description Sent by the app on its first launch when the Play install referrer carries a marketing campaign code. No user token: the user has not signed in yet. Each install is counted once, by a hash of install_id, so retries and later launches never add to it. Unknown or friend codes are acknowledged but not recorded. Analytics only: first opens are reported by the device and never affect rewards. Rate limited per IP. Request body: referral_code, install_id and optional utm_source, utm_medium, utm_campaign, utm_content.
+         */
+        post: operations["first_open_api_v1_referrals_first_open_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2688,6 +3241,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Bank Verification
+         * @description Creates a Cashfree Reverse Penny Drop request and returns how to pay Rs 1: UPI app deep links and a QR code, valid for about 10 minutes. The Rs 1 is refunded by Cashfree. Then poll GET /{verification_id}/refresh until is_final. If a payable request is already open it is returned (reused true) instead of creating another. A successful verification with a UPI ID becomes the host's payout account. Rate limited with the other KYC verifications.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["start_bank_verification_api_v1_bank_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-verification/{verification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bank Verification
+         * @description The stored Reverse Penny Drop verification: status, refund (reversal) status, masked bank account, IFSC, account holder name and name match. Does not call Cashfree. Only the host who owns it can read it.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_bank_verification_api_v1_bank_verification__verification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-verification/{verification_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refresh Bank Verification
+         * @description Fetches the current status from Cashfree (GET /verification/remitter/status), stores it and returns it. Timeouts, network errors, 429 and 5xx are retried briefly. When the verification is already final (FAILURE, EXPIRED, or SUCCESS with the refund settled) Cashfree is not called and refreshed is false. Rate limited per user.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["refresh_bank_verification_api_v1_bank_verification__verification_id__refresh_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/turn/credentials": {
         parameters: {
             query?: never;
@@ -3072,94 +3695,6 @@ export interface paths {
          *     Request body: none.
          */
         get: operations["health_check_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/push-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Register Push Token
-         * @description Save this phone's push token for the authenticated user (Bearer access token). Request body: platform, kind, token and optional app_version. Call it at every app start and whenever the token changes. For a host who is accepting calls, this keeps them available with the app closed: calls then ring the phone through the push.
-         */
-        put: operations["register_push_token_api_v1_devices_push_token_put"];
-        post?: never;
-        /**
-         * Remove Push Token
-         * @description Remove this phone's push token from the authenticated user (Bearer access token), for example before signing out. Request body: kind and token. A host with no phone left to ring stops being available once the app closes.
-         */
-        delete: operations["remove_push_token_api_v1_devices_push_token_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Invoices
-         * @description Customer invoices for coin purchases, newest first (by issue date, else creation date). search matches part of the invoice number, payment reference, user email or name, or an exact invoice, user or purchase UUID. Requires a Bearer access token and invoices.read. Request body: none.
-         */
-        get: operations["list_invoices_api_v1_admin_invoices_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/invoices/{invoice_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Invoice
-         * @description One invoice with the seller, buyer, line items and tax exactly as printed on the PDF. Requires a Bearer access token and invoices.read. Request body: none.
-         */
-        get: operations["get_invoice_api_v1_admin_invoices__invoice_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/invoices/{invoice_id}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download Invoice PDF
-         * @description The archived invoice PDF, as application/pdf, verified against its stored checksum. Every download is recorded in the admin audit log. Needs WALLET_INVOICE_DOWNLOAD_ENABLED. Requires invoices.read.
-         *
-         *     Request body: none.
-         *
-         *     Authentication: Bearer access token required.
-         */
-        get: operations["download_invoice_api_v1_admin_invoices__invoice_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3693,6 +4228,153 @@ export interface components {
             message: string;
             data: components["schemas"]["AdminAppUserListData"];
         };
+        /** AdminBankVerificationData */
+        AdminBankVerificationData: {
+            /**
+             * Verification Id
+             * @description Our ID for the Reverse Penny Drop request.
+             */
+            verification_id: string;
+            /**
+             * Ref Id
+             * @description Cashfree's reference ID for the request.
+             */
+            ref_id: string | null;
+            /**
+             * Status
+             * @description CREATED: waiting for the customer's Rs 1 payment. SUCCESS: paid; bank details are known. FAILURE: the payment failed. EXPIRED: not paid within the link's validity (10 minutes).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            status_display: components["schemas"]["StatusBadge"];
+            /**
+             * Reversal Status
+             * @description Refund of the Rs 1: PENDING, TRANSFER_INITIATED, TRANSFER_SUCCESS or FAILED. Null until known.
+             */
+            reversal_status: ("TRANSFER_INITIATED" | "TRANSFER_SUCCESS" | "PENDING" | "FAILED") | null;
+            reversal_display: components["schemas"]["StatusBadge"] | null;
+            /**
+             * Masked Bank Account
+             * @description Paying bank account, all but the last 4 digits masked.
+             */
+            masked_bank_account: string | null;
+            /** Ifsc */
+            ifsc: string | null;
+            /**
+             * Upi
+             * @description UPI ID the customer paid from, when Cashfree reports it.
+             */
+            upi: string | null;
+            /**
+             * Name At Bank
+             * @description Account holder name reported by the bank.
+             */
+            name_at_bank: string | null;
+            /**
+             * Account Type
+             * @description As reported by Cashfree, e.g. SAVINGS.
+             */
+            account_type: string | null;
+            /**
+             * Utr
+             * @description Bank reference number of the Rs 1 payment.
+             */
+            utr: string | null;
+            /**
+             * Name Match Score
+             * @description Cashfree's name match score, as sent by Cashfree.
+             */
+            name_match_score: string | null;
+            /**
+             * Name Match Result
+             * @description Cashfree's name match result, e.g. POOR_PARTIAL_MATCH.
+             */
+            name_match_result: string | null;
+            /**
+             * Added On
+             * @description When Cashfree created the request.
+             */
+            added_on: string | null;
+            /**
+             * Processed On
+             * @description When Cashfree processed the payment.
+             */
+            processed_on: string | null;
+            /**
+             * Penny Collected On
+             * @description When the Rs 1 was collected.
+             */
+            penny_collected_on: string | null;
+            /**
+             * Last Checked At
+             * @description Last status check with Cashfree.
+             */
+            last_checked_at: string | null;
+            /**
+             * Error Code
+             * @description Code of the last failed status check, if any.
+             */
+            error_code: string | null;
+            /**
+             * Is Final
+             * @description True when no further changes are expected; refresh then calls nothing.
+             */
+            is_final: boolean;
+            /** @description How to pay the Rs 1, while the request is CREATED and still valid. Null otherwise. */
+            payment: components["schemas"]["RpdPayment"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            user: components["schemas"]["AdminBankVerificationUser"];
+            /**
+             * Environment
+             * @description sandbox or production.
+             */
+            environment: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AdminBankVerificationListData */
+        AdminBankVerificationListData: {
+            /** Items */
+            items: components["schemas"]["AdminBankVerificationData"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /** AdminBankVerificationListResponse */
+        AdminBankVerificationListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminBankVerificationListData"];
+        };
+        /** AdminBankVerificationResponse */
+        AdminBankVerificationResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminBankVerificationData"];
+        };
+        /** AdminBankVerificationUser */
+        AdminBankVerificationUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+        };
         /**
          * AdminCreate
          * @example {
@@ -3725,15 +4407,364 @@ export interface components {
              */
             role: string;
         };
+        /** AdminInvoiceDetail */
+        AdminInvoiceDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Number
+             * @description Set once the invoice is issued.
+             */
+            invoice_number: string | null;
+            /**
+             * Status
+             * @description issued invoices are final; review_required needs finance to check the tax inputs.
+             * @enum {string}
+             */
+            status: "pending" | "review_required" | "issued" | "failed";
+            /**
+             * Document Status
+             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
+             */
+            document_status: ("pending" | "processing" | "ready" | "failed") | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description App user who bought the coins.
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string | null;
+            /** User Name */
+            user_name: string | null;
+            /**
+             * Purchase Id
+             * Format: uuid
+             * @description The coin purchase this invoice is for.
+             */
+            purchase_id: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Payment Provider */
+            payment_provider: string | null;
+            /**
+             * Payment Reference
+             * @description Payment ID from the payment provider.
+             */
+            payment_reference: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Total Credited Coins */
+            total_credited_coins: number | null;
+            /**
+             * Taxable Amount
+             * @description Amount before tax, two decimals.
+             */
+            taxable_amount: string | null;
+            /** Total Tax */
+            total_tax: string | null;
+            /**
+             * Total Amount
+             * @description Amount paid including tax, two decimals.
+             */
+            total_amount: string | null;
+            /** Purchased Coins */
+            purchased_coins: number | null;
+            /** Package Bonus Coins */
+            package_bonus_coins: number | null;
+            /** Offer Bonus Coins */
+            offer_bonus_coins: number | null;
+            /**
+             * Original Amount
+             * @description Package price before any offer discount.
+             */
+            original_amount: string | null;
+            /** Paid Amount */
+            paid_amount: string | null;
+            /**
+             * Seller
+             * @description Seller as printed: legal_name, address lines, state, gstin.
+             */
+            seller: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Buyer
+             * @description Buyer as printed: name, email, billing_address, billing_state.
+             */
+            buyer: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Place Of Supply
+             * @description name and GST state code.
+             */
+            place_of_supply: {
+                [key: string]: unknown;
+            } | null;
+            /** Line Items */
+            line_items: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Tax Components
+             * @description CGST/SGST or IGST with rate (percent) and amount.
+             */
+            tax_components: {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * AdminInvoiceDetailResponse
+         * @example {
+         *       "data": {
+         *         "buyer": {
+         *           "billing_address": [
+         *             "Kochi"
+         *           ],
+         *           "billing_state": {
+         *             "code": "32",
+         *             "name": "Kerala"
+         *           },
+         *           "email": "asha@example.com",
+         *           "name": "Asha Nair"
+         *         },
+         *         "created_at": "2026-12-20T10:00:05Z",
+         *         "currency": "INR",
+         *         "document_status": "ready",
+         *         "id": "11111111-1111-4111-8111-111111111111",
+         *         "invoice_number": "EMT/2026-27/000123",
+         *         "issued_at": "2026-12-20T10:01:00Z",
+         *         "line_items": [
+         *           {
+         *             "package_description": "Starter pack",
+         *             "sac": "998439",
+         *             "taxable_value": "100.00"
+         *           }
+         *         ],
+         *         "offer_bonus_coins": 0,
+         *         "original_amount": "118.00",
+         *         "package_bonus_coins": 10,
+         *         "paid_amount": "118.00",
+         *         "paid_at": "2026-12-20T10:00:00Z",
+         *         "payment_provider": "razorpay",
+         *         "payment_reference": "pay_ABC123",
+         *         "place_of_supply": {
+         *           "code": "32",
+         *           "name": "Kerala"
+         *         },
+         *         "purchase_id": "44444444-4444-4444-8444-444444444444",
+         *         "purchased_coins": 100,
+         *         "seller": {
+         *           "address": [
+         *             "Bengaluru"
+         *           ],
+         *           "gstin": "29ABCDE1234F1Z5",
+         *           "legal_name": "BigNext Technologies Private Limited",
+         *           "state": {
+         *             "code": "29",
+         *             "name": "Karnataka"
+         *           }
+         *         },
+         *         "status": "issued",
+         *         "tax_components": [
+         *           {
+         *             "amount": "18.00",
+         *             "name": "IGST",
+         *             "rate": "18.000000"
+         *           }
+         *         ],
+         *         "taxable_amount": "100.00",
+         *         "total_amount": "118.00",
+         *         "total_credited_coins": 110,
+         *         "total_tax": "18.00",
+         *         "user_email": "asha@example.com",
+         *         "user_id": "33333333-3333-4333-8333-333333333333",
+         *         "user_name": "Asha Nair"
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminInvoiceDetailResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminInvoiceDetail"];
+        };
+        /** AdminInvoiceListData */
+        AdminInvoiceListData: {
+            /** Items */
+            items: components["schemas"]["AdminInvoiceSummary"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /**
+         * AdminInvoiceListResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "created_at": "2026-12-20T10:00:05Z",
+         *             "currency": "INR",
+         *             "document_status": "ready",
+         *             "id": "11111111-1111-4111-8111-111111111111",
+         *             "invoice_number": "EMT/2026-27/000123",
+         *             "issued_at": "2026-12-20T10:01:00Z",
+         *             "paid_at": "2026-12-20T10:00:00Z",
+         *             "payment_provider": "razorpay",
+         *             "payment_reference": "pay_ABC123",
+         *             "purchase_id": "44444444-4444-4444-8444-444444444444",
+         *             "status": "issued",
+         *             "taxable_amount": "100.00",
+         *             "total_amount": "118.00",
+         *             "total_credited_coins": 110,
+         *             "total_tax": "18.00",
+         *             "user_email": "asha@example.com",
+         *             "user_id": "33333333-3333-4333-8333-333333333333",
+         *             "user_name": "Asha Nair"
+         *           }
+         *         ],
+         *         "pagination": {
+         *           "page": 1,
+         *           "page_size": 20,
+         *           "total": 1,
+         *           "total_pages": 1
+         *         }
+         *       },
+         *       "success": true
+         *     }
+         */
+        AdminInvoiceListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["AdminInvoiceListData"];
+        };
+        /** AdminInvoiceSummary */
+        AdminInvoiceSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Number
+             * @description Set once the invoice is issued.
+             */
+            invoice_number: string | null;
+            /**
+             * Status
+             * @description issued invoices are final; review_required needs finance to check the tax inputs.
+             * @enum {string}
+             */
+            status: "pending" | "review_required" | "issued" | "failed";
+            /**
+             * Document Status
+             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
+             */
+            document_status: ("pending" | "processing" | "ready" | "failed") | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description App user who bought the coins.
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string | null;
+            /** User Name */
+            user_name: string | null;
+            /**
+             * Purchase Id
+             * Format: uuid
+             * @description The coin purchase this invoice is for.
+             */
+            purchase_id: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Payment Provider */
+            payment_provider: string | null;
+            /**
+             * Payment Reference
+             * @description Payment ID from the payment provider.
+             */
+            payment_reference: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Total Credited Coins */
+            total_credited_coins: number | null;
+            /**
+             * Taxable Amount
+             * @description Amount before tax, two decimals.
+             */
+            taxable_amount: string | null;
+            /** Total Tax */
+            total_tax: string | null;
+            /**
+             * Total Amount
+             * @description Amount paid including tax, two decimals.
+             */
+            total_amount: string | null;
+        };
+        /** AdminKycBankSummary */
+        AdminKycBankSummary: {
+            /** Verification Id */
+            verification_id: string;
+            /**
+             * Status
+             * @description Latest Reverse Penny Drop bank verification (the newest SUCCESS if there is one).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            /**
+             * Upi
+             * @description UPI ID the Rs 1 was paid from; payouts go here.
+             */
+            upi?: string | null;
+            /** Masked Bank Account */
+            masked_bank_account?: string | null;
+            /** Ifsc */
+            ifsc?: string | null;
+            /** Verified At */
+            verified_at?: string | null;
+            /**
+             * Name At Bank
+             * @description Account holder name the bank returned.
+             */
+            name_at_bank?: string | null;
+        };
         /** AdminKycData */
         AdminKycData: {
             pan?: components["schemas"]["AdminKycPanSummary"] | null;
             upi?: components["schemas"]["AdminKycUpiSummary"] | null;
+            bank?: components["schemas"]["AdminKycBankSummary"] | null;
             /**
              * Pan Upi Name Match Result
+             * @description PAN name against the payout account's bank name (bank verification if any, else UPI).
              * @enum {string}
              */
             pan_upi_name_match_result: "EXACT_MATCH" | "MATCH" | "PARTIAL_MATCH" | "NO_MATCH" | "UNAVAILABLE";
+            /** @description Where payouts go. Set only when kyc_status is VERIFIED. */
+            payout_account?: components["schemas"]["KycPayoutAccount"] | null;
             /**
              * Kyc Status
              * @enum {string}
@@ -4060,6 +5091,7 @@ export interface components {
          *       ],
          *       "flagged": true,
          *       "id": "11111111-1111-4111-8111-111111111111",
+         *       "kind": "organic",
          *       "qualified_at": "2026-12-02T10:00:00Z",
          *       "referral_code": "A1B2C3D4E5",
          *       "referred": {
@@ -4084,15 +5116,46 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Referral Code */
+            /**
+             * Kind
+             * @description organic for a friend's code, campaign for a marketing campaign code.
+             * @enum {string}
+             */
+            kind: "organic" | "campaign";
+            /**
+             * Referral Code
+             * @description The friend's code, or the campaign code that was used.
+             */
             referral_code: string;
             /**
              * Status
              * @enum {string}
              */
             status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
-            referrer: components["schemas"]["AdminReferralParty"];
+            /** @description Who earns the referrer reward: the friend, or the campaign's beneficiary. Null when the campaign rewards only the new user. */
+            referrer: components["schemas"]["AdminReferralParty"] | null;
             referred: components["schemas"]["AdminReferralParty"];
+            /** Campaign Id */
+            campaign_id?: string | null;
+            /** Campaign Name */
+            campaign_name?: string | null;
+            /** Campaign Batch Id */
+            campaign_batch_id?: string | null;
+            /**
+             * Snapshot Referrer Coins
+             * @description Campaign referrals: referrer coins fixed at sign-up.
+             */
+            snapshot_referrer_coins?: number | null;
+            /**
+             * Snapshot Friend Coins
+             * @description Campaign referrals: new-user coins fixed at sign-up.
+             */
+            snapshot_friend_coins?: number | null;
+            /**
+             * Snapshot Qualification Event
+             * @description Campaign referrals: qualification rule fixed at sign-up.
+             */
+            snapshot_qualification_event?: string | null;
             /** Attribution Source */
             attribution_source: string | null;
             /** Attribution Campaign */
@@ -4120,6 +5183,13 @@ export interface components {
             referrer_coins: number;
             /** Referred Coins */
             referred_coins: number;
+            /**
+             * Rules Snapshot
+             * @description Campaign referrals: every rule and amount fixed at sign-up.
+             */
+            rules_snapshot?: {
+                [key: string]: unknown;
+            } | null;
             /** Rewards */
             rewards: components["schemas"]["AdminReferralReward"][];
             /** Events */
@@ -4148,15 +5218,46 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Referral Code */
+            /**
+             * Kind
+             * @description organic for a friend's code, campaign for a marketing campaign code.
+             * @enum {string}
+             */
+            kind: "organic" | "campaign";
+            /**
+             * Referral Code
+             * @description The friend's code, or the campaign code that was used.
+             */
             referral_code: string;
             /**
              * Status
              * @enum {string}
              */
             status: "pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired";
-            referrer: components["schemas"]["AdminReferralParty"];
+            /** @description Who earns the referrer reward: the friend, or the campaign's beneficiary. Null when the campaign rewards only the new user. */
+            referrer: components["schemas"]["AdminReferralParty"] | null;
             referred: components["schemas"]["AdminReferralParty"];
+            /** Campaign Id */
+            campaign_id?: string | null;
+            /** Campaign Name */
+            campaign_name?: string | null;
+            /** Campaign Batch Id */
+            campaign_batch_id?: string | null;
+            /**
+             * Snapshot Referrer Coins
+             * @description Campaign referrals: referrer coins fixed at sign-up.
+             */
+            snapshot_referrer_coins?: number | null;
+            /**
+             * Snapshot Friend Coins
+             * @description Campaign referrals: new-user coins fixed at sign-up.
+             */
+            snapshot_friend_coins?: number | null;
+            /**
+             * Snapshot Qualification Event
+             * @description Campaign referrals: qualification rule fixed at sign-up.
+             */
+            snapshot_qualification_event?: string | null;
             /** Attribution Source */
             attribution_source: string | null;
             /** Attribution Campaign */
@@ -4197,6 +5298,7 @@ export interface components {
          *           ],
          *           "flagged": true,
          *           "id": "11111111-1111-4111-8111-111111111111",
+         *           "kind": "organic",
          *           "qualified_at": "2026-12-02T10:00:00Z",
          *           "referral_code": "A1B2C3D4E5",
          *           "referred": {
@@ -4884,6 +5986,62 @@ export interface components {
              */
             status?: ("active" | "inactive" | "blocked") | null;
         };
+        /** AnalyticsEstimated */
+        AnalyticsEstimated: {
+            /** Unique Clicks */
+            unique_clicks: number;
+            /** Attributable Host Payouts */
+            attributable_host_payouts: string;
+            /** Net Contribution */
+            net_contribution: string;
+            /** Roi */
+            roi: string | null;
+        };
+        /** AnalyticsObserved */
+        AnalyticsObserved: {
+            /** Link Clicks */
+            link_clicks: number;
+            /** First Opens */
+            first_opens: number;
+            /** Registrations */
+            registrations: number;
+            /** Referrals Accepted */
+            referrals_accepted: number;
+            /** First Purchases */
+            first_purchases: number;
+            /** Paying Users */
+            paying_users: number;
+            /** Purchases */
+            purchases: number;
+            /** Paid Calls */
+            paid_calls: number;
+            /** Users With Paid Call */
+            users_with_paid_call: number;
+            /** Qualified Referrals */
+            qualified_referrals: number;
+            /** Pending Reviews */
+            pending_reviews: number;
+            /** Approved Referrals */
+            approved_referrals: number;
+            /** Rejected Referrals */
+            rejected_referrals: number;
+            /** Expired Referrals */
+            expired_referrals: number;
+            /** In Progress Referrals */
+            in_progress_referrals: number;
+            /** Referrer Coins Distributed */
+            referrer_coins_distributed: number;
+            /** Friend Coins Distributed */
+            friend_coins_distributed: number;
+            /** Signup Bonus Coins Distributed */
+            signup_bonus_coins_distributed: number;
+            /** Total Coins Distributed */
+            total_coins_distributed: number;
+            /** Gross Purchase Revenue */
+            gross_purchase_revenue: string;
+            /** Campaign Expenses */
+            campaign_expenses: string;
+        };
         /**
          * AuditEntry
          * @example {
@@ -4986,6 +6144,558 @@ export interface components {
             is_active: boolean;
             /** @description Current verified Redis-backed host presence. */
             presence: components["schemas"]["HostPresenceData"];
+        };
+        /** BankVerificationData */
+        BankVerificationData: {
+            /**
+             * Verification Id
+             * @description Our ID for the Reverse Penny Drop request.
+             */
+            verification_id: string;
+            /**
+             * Ref Id
+             * @description Cashfree's reference ID for the request.
+             */
+            ref_id: string | null;
+            /**
+             * Status
+             * @description CREATED: waiting for the customer's Rs 1 payment. SUCCESS: paid; bank details are known. FAILURE: the payment failed. EXPIRED: not paid within the link's validity (10 minutes).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            status_display: components["schemas"]["StatusBadge"];
+            /**
+             * Reversal Status
+             * @description Refund of the Rs 1: PENDING, TRANSFER_INITIATED, TRANSFER_SUCCESS or FAILED. Null until known.
+             */
+            reversal_status: ("TRANSFER_INITIATED" | "TRANSFER_SUCCESS" | "PENDING" | "FAILED") | null;
+            reversal_display: components["schemas"]["StatusBadge"] | null;
+            /**
+             * Masked Bank Account
+             * @description Paying bank account, all but the last 4 digits masked.
+             */
+            masked_bank_account: string | null;
+            /** Ifsc */
+            ifsc: string | null;
+            /**
+             * Upi
+             * @description UPI ID the customer paid from, when Cashfree reports it.
+             */
+            upi: string | null;
+            /**
+             * Name At Bank
+             * @description Account holder name reported by the bank.
+             */
+            name_at_bank: string | null;
+            /**
+             * Account Type
+             * @description As reported by Cashfree, e.g. SAVINGS.
+             */
+            account_type: string | null;
+            /**
+             * Utr
+             * @description Bank reference number of the Rs 1 payment.
+             */
+            utr: string | null;
+            /**
+             * Name Match Score
+             * @description Cashfree's name match score, as sent by Cashfree.
+             */
+            name_match_score: string | null;
+            /**
+             * Name Match Result
+             * @description Cashfree's name match result, e.g. POOR_PARTIAL_MATCH.
+             */
+            name_match_result: string | null;
+            /**
+             * Added On
+             * @description When Cashfree created the request.
+             */
+            added_on: string | null;
+            /**
+             * Processed On
+             * @description When Cashfree processed the payment.
+             */
+            processed_on: string | null;
+            /**
+             * Penny Collected On
+             * @description When the Rs 1 was collected.
+             */
+            penny_collected_on: string | null;
+            /**
+             * Last Checked At
+             * @description Last status check with Cashfree.
+             */
+            last_checked_at: string | null;
+            /**
+             * Error Code
+             * @description Code of the last failed status check, if any.
+             */
+            error_code: string | null;
+            /**
+             * Is Final
+             * @description True when no further changes are expected; refresh then calls nothing.
+             */
+            is_final: boolean;
+            /** @description How to pay the Rs 1, while the request is CREATED and still valid. Null otherwise. */
+            payment: components["schemas"]["RpdPayment"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BankVerificationRefreshData */
+        BankVerificationRefreshData: {
+            /**
+             * Verification Id
+             * @description Our ID for the Reverse Penny Drop request.
+             */
+            verification_id: string;
+            /**
+             * Ref Id
+             * @description Cashfree's reference ID for the request.
+             */
+            ref_id: string | null;
+            /**
+             * Status
+             * @description CREATED: waiting for the customer's Rs 1 payment. SUCCESS: paid; bank details are known. FAILURE: the payment failed. EXPIRED: not paid within the link's validity (10 minutes).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            status_display: components["schemas"]["StatusBadge"];
+            /**
+             * Reversal Status
+             * @description Refund of the Rs 1: PENDING, TRANSFER_INITIATED, TRANSFER_SUCCESS or FAILED. Null until known.
+             */
+            reversal_status: ("TRANSFER_INITIATED" | "TRANSFER_SUCCESS" | "PENDING" | "FAILED") | null;
+            reversal_display: components["schemas"]["StatusBadge"] | null;
+            /**
+             * Masked Bank Account
+             * @description Paying bank account, all but the last 4 digits masked.
+             */
+            masked_bank_account: string | null;
+            /** Ifsc */
+            ifsc: string | null;
+            /**
+             * Upi
+             * @description UPI ID the customer paid from, when Cashfree reports it.
+             */
+            upi: string | null;
+            /**
+             * Name At Bank
+             * @description Account holder name reported by the bank.
+             */
+            name_at_bank: string | null;
+            /**
+             * Account Type
+             * @description As reported by Cashfree, e.g. SAVINGS.
+             */
+            account_type: string | null;
+            /**
+             * Utr
+             * @description Bank reference number of the Rs 1 payment.
+             */
+            utr: string | null;
+            /**
+             * Name Match Score
+             * @description Cashfree's name match score, as sent by Cashfree.
+             */
+            name_match_score: string | null;
+            /**
+             * Name Match Result
+             * @description Cashfree's name match result, e.g. POOR_PARTIAL_MATCH.
+             */
+            name_match_result: string | null;
+            /**
+             * Added On
+             * @description When Cashfree created the request.
+             */
+            added_on: string | null;
+            /**
+             * Processed On
+             * @description When Cashfree processed the payment.
+             */
+            processed_on: string | null;
+            /**
+             * Penny Collected On
+             * @description When the Rs 1 was collected.
+             */
+            penny_collected_on: string | null;
+            /**
+             * Last Checked At
+             * @description Last status check with Cashfree.
+             */
+            last_checked_at: string | null;
+            /**
+             * Error Code
+             * @description Code of the last failed status check, if any.
+             */
+            error_code: string | null;
+            /**
+             * Is Final
+             * @description True when no further changes are expected; refresh then calls nothing.
+             */
+            is_final: boolean;
+            /** @description How to pay the Rs 1, while the request is CREATED and still valid. Null otherwise. */
+            payment: components["schemas"]["RpdPayment"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Refreshed
+             * @description False when the verification was already final and Cashfree was not called.
+             */
+            refreshed: boolean;
+        };
+        /**
+         * BankVerificationRefreshResponse
+         * @example {
+         *       "data": {
+         *         "account_type": "SAVINGS",
+         *         "added_on": "2026-12-23T12:34:47+05:30",
+         *         "created_at": "2026-12-23T07:04:40Z",
+         *         "ifsc": "YESB0000262",
+         *         "is_final": false,
+         *         "last_checked_at": "2026-12-23T07:06:11Z",
+         *         "masked_bank_account": "XXXXXXXXXX1191",
+         *         "name_at_bank": "JOHN DOE",
+         *         "name_match_result": "GOOD_PARTIAL_MATCH",
+         *         "name_match_score": "90",
+         *         "penny_collected_on": "2026-12-23T12:35:10+05:30",
+         *         "processed_on": "2026-12-23T12:36:02+05:30",
+         *         "ref_id": "213265",
+         *         "refreshed": true,
+         *         "reversal_display": {
+         *           "label": "Refund pending",
+         *           "tone": "warning",
+         *           "value": "PENDING"
+         *         },
+         *         "reversal_status": "PENDING",
+         *         "status": "SUCCESS",
+         *         "status_display": {
+         *           "label": "Verified",
+         *           "tone": "success",
+         *           "value": "SUCCESS"
+         *         },
+         *         "upi": "success@upi",
+         *         "utr": "334512345678",
+         *         "verification_id": "rpd_4f1c2b7e9a0d4c3b8e6f5a1b2c3d4e5f"
+         *       },
+         *       "success": true
+         *     }
+         */
+        BankVerificationRefreshResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["BankVerificationRefreshData"];
+        };
+        /**
+         * BankVerificationResponse
+         * @example {
+         *       "data": {
+         *         "account_type": "SAVINGS",
+         *         "added_on": "2026-12-23T12:34:47+05:30",
+         *         "created_at": "2026-12-23T07:04:40Z",
+         *         "ifsc": "YESB0000262",
+         *         "is_final": false,
+         *         "last_checked_at": "2026-12-23T07:06:11Z",
+         *         "masked_bank_account": "XXXXXXXXXX1191",
+         *         "name_at_bank": "JOHN DOE",
+         *         "name_match_result": "GOOD_PARTIAL_MATCH",
+         *         "name_match_score": "90",
+         *         "penny_collected_on": "2026-12-23T12:35:10+05:30",
+         *         "processed_on": "2026-12-23T12:36:02+05:30",
+         *         "ref_id": "213265",
+         *         "reversal_display": {
+         *           "label": "Refund pending",
+         *           "tone": "warning",
+         *           "value": "PENDING"
+         *         },
+         *         "reversal_status": "PENDING",
+         *         "status": "SUCCESS",
+         *         "status_display": {
+         *           "label": "Verified",
+         *           "tone": "success",
+         *           "value": "SUCCESS"
+         *         },
+         *         "upi": "success@upi",
+         *         "utr": "334512345678",
+         *         "verification_id": "rpd_4f1c2b7e9a0d4c3b8e6f5a1b2c3d4e5f"
+         *       },
+         *       "success": true
+         *     }
+         */
+        BankVerificationResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["BankVerificationData"];
+        };
+        /** BankVerificationStartData */
+        BankVerificationStartData: {
+            /**
+             * Verification Id
+             * @description Our ID for the Reverse Penny Drop request.
+             */
+            verification_id: string;
+            /**
+             * Ref Id
+             * @description Cashfree's reference ID for the request.
+             */
+            ref_id: string | null;
+            /**
+             * Status
+             * @description CREATED: waiting for the customer's Rs 1 payment. SUCCESS: paid; bank details are known. FAILURE: the payment failed. EXPIRED: not paid within the link's validity (10 minutes).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            status_display: components["schemas"]["StatusBadge"];
+            /**
+             * Reversal Status
+             * @description Refund of the Rs 1: PENDING, TRANSFER_INITIATED, TRANSFER_SUCCESS or FAILED. Null until known.
+             */
+            reversal_status: ("TRANSFER_INITIATED" | "TRANSFER_SUCCESS" | "PENDING" | "FAILED") | null;
+            reversal_display: components["schemas"]["StatusBadge"] | null;
+            /**
+             * Masked Bank Account
+             * @description Paying bank account, all but the last 4 digits masked.
+             */
+            masked_bank_account: string | null;
+            /** Ifsc */
+            ifsc: string | null;
+            /**
+             * Upi
+             * @description UPI ID the customer paid from, when Cashfree reports it.
+             */
+            upi: string | null;
+            /**
+             * Name At Bank
+             * @description Account holder name reported by the bank.
+             */
+            name_at_bank: string | null;
+            /**
+             * Account Type
+             * @description As reported by Cashfree, e.g. SAVINGS.
+             */
+            account_type: string | null;
+            /**
+             * Utr
+             * @description Bank reference number of the Rs 1 payment.
+             */
+            utr: string | null;
+            /**
+             * Name Match Score
+             * @description Cashfree's name match score, as sent by Cashfree.
+             */
+            name_match_score: string | null;
+            /**
+             * Name Match Result
+             * @description Cashfree's name match result, e.g. POOR_PARTIAL_MATCH.
+             */
+            name_match_result: string | null;
+            /**
+             * Added On
+             * @description When Cashfree created the request.
+             */
+            added_on: string | null;
+            /**
+             * Processed On
+             * @description When Cashfree processed the payment.
+             */
+            processed_on: string | null;
+            /**
+             * Penny Collected On
+             * @description When the Rs 1 was collected.
+             */
+            penny_collected_on: string | null;
+            /**
+             * Last Checked At
+             * @description Last status check with Cashfree.
+             */
+            last_checked_at: string | null;
+            /**
+             * Error Code
+             * @description Code of the last failed status check, if any.
+             */
+            error_code: string | null;
+            /**
+             * Is Final
+             * @description True when no further changes are expected; refresh then calls nothing.
+             */
+            is_final: boolean;
+            /** @description How to pay the Rs 1, while the request is CREATED and still valid. Null otherwise. */
+            payment: components["schemas"]["RpdPayment"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Reused
+             * @description True when a still-payable request already existed and is returned instead.
+             */
+            reused: boolean;
+        };
+        /**
+         * BankVerificationStartRequest
+         * @example {
+         *       "consent": true
+         *     }
+         */
+        BankVerificationStartRequest: {
+            /**
+             * Consent
+             * @description The host agreed that EmoTalker may verify the bank account they pay Rs 1 from, through Cashfree, and use the UPI ID they pay from for payouts. Must be true.
+             */
+            consent: boolean;
+        };
+        /**
+         * BankVerificationStartResponse
+         * @example {
+         *       "data": {
+         *         "added_on": "2026-12-23T12:34:47+05:30",
+         *         "created_at": "2026-12-23T07:04:40Z",
+         *         "is_final": false,
+         *         "last_checked_at": "2026-12-23T07:06:11Z",
+         *         "payment": {
+         *           "gpay": "tez://upi/pay?pa=yespay.cpisprod01@yesbankltd&am=1.00&cu=INR&tr=100173",
+         *           "paytm": "paytmmp://pay?pa=yespay.cpisprod01@yesbankltd&am=1.00&cu=INR&tr=100173",
+         *           "phonepe": "phonepe://pay?pa=yespay.cpisprod01@yesbankltd&am=1.00&cu=INR&tr=100173",
+         *           "qr_code": "iVBORw0KGgoAAAANSUhEUgAA...",
+         *           "upi_link": "upi://pay?pa=yespay.cpisprod01@yesbankltd&pn=Cashfree&tn=BAV&am=1.00&cu=INR&tr=100173",
+         *           "valid_until": "2026-12-23T07:14:40Z"
+         *         },
+         *         "ref_id": "213265",
+         *         "reused": false,
+         *         "status": "CREATED",
+         *         "status_display": {
+         *           "label": "Waiting for payment",
+         *           "tone": "info",
+         *           "value": "CREATED"
+         *         },
+         *         "verification_id": "rpd_4f1c2b7e9a0d4c3b8e6f5a1b2c3d4e5f"
+         *       },
+         *       "success": true
+         *     }
+         */
+        BankVerificationStartResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["BankVerificationStartData"];
+        };
+        /**
+         * BatchCreate
+         * @example {
+         *       "distribution_location": "T Nagar tea stalls",
+         *       "name": "Chennai batch 1",
+         *       "quantity_distributed": 5000,
+         *       "utm_content": "chennai-batch-1"
+         *     }
+         */
+        BatchCreate: {
+            /**
+             * Name
+             * @description Campaign name shown to admins.
+             */
+            name: string;
+            /**
+             * Utm Content
+             * @description Printed in the batch's link; cannot change later.
+             */
+            utm_content: string;
+            /**
+             * Distribution Location
+             * @description Where the batch was distributed, e.g. T Nagar tea stalls.
+             */
+            distribution_location?: string | null;
+            /**
+             * Quantity Distributed
+             * @description How many QR codes or items were handed out.
+             */
+            quantity_distributed?: number | null;
+            /**
+             * Notes
+             * @description Optional internal notes.
+             */
+            notes?: string | null;
+        };
+        /**
+         * BatchData
+         * @example {
+         *       "created_at": "2026-12-20T10:00:00Z",
+         *       "distribution_location": "T Nagar tea stalls",
+         *       "id": "55555555-5555-4555-8555-555555555555",
+         *       "link": "https://emotalker.app/go/ref/TEACUP7K3Q?utm_source=qr_code&utm_medium=qr&utm_campaign=tea-cup-chennai&utm_content=chennai-batch-1",
+         *       "name": "Chennai batch 1",
+         *       "quantity_distributed": 5000,
+         *       "utm_content": "chennai-batch-1"
+         *     }
+         */
+        BatchData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Utm Content */
+            utm_content: string;
+            /** Distribution Location */
+            distribution_location: string | null;
+            /** Quantity Distributed */
+            quantity_distributed: number | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Link
+             * @description Campaign link with this batch's utm_content, for its QR code.
+             */
+            link: string | null;
+        };
+        /**
+         * BatchUpdate
+         * @example {
+         *       "quantity_distributed": 6000
+         *     }
+         */
+        BatchUpdate: {
+            /**
+             * Name
+             * @description Campaign name shown to admins.
+             */
+            name?: string | null;
+            /**
+             * Distribution Location
+             * @description Where the batch was distributed, e.g. T Nagar tea stalls.
+             */
+            distribution_location?: string | null;
+            /**
+             * Quantity Distributed
+             * @description How many QR codes or items were handed out.
+             */
+            quantity_distributed?: number | null;
+            /**
+             * Notes
+             * @description Optional internal notes.
+             */
+            notes?: string | null;
         };
         /**
          * BonusAnalyticsData
@@ -5687,6 +7397,27 @@ export interface components {
             success: boolean;
             data: components["schemas"]["BonusHistoryData"];
         };
+        /** BreakdownRow */
+        BreakdownRow: {
+            /** Key */
+            key: string | null;
+            /** Label */
+            label: string;
+            /** Link Clicks */
+            link_clicks: number;
+            /** Unique Clicks Estimated */
+            unique_clicks_estimated: number;
+            /** First Opens */
+            first_opens: number;
+            /** Registrations */
+            registrations: number;
+            /** Paying Users */
+            paying_users: number;
+            /** Gross Purchase Revenue */
+            gross_purchase_revenue: string;
+            /** Qualified Referrals */
+            qualified_referrals: number;
+        };
         /** CallAcceptedData */
         CallAcceptedData: {
             /**
@@ -6108,6 +7839,103 @@ export interface components {
          */
         CallType: "audio" | "video";
         /**
+         * CampaignAnalytics
+         * @example {
+         *       "campaign_id": "44444444-4444-4444-8444-444444444444",
+         *       "daily": [
+         *         {
+         *           "date": "2026-12-20",
+         *           "first_opens": 96,
+         *           "link_clicks": 400,
+         *           "registrations": 41
+         *         }
+         *       ],
+         *       "definitions": {
+         *         "link_clicks": "Opens of the campaign link recorded by the link service."
+         *       },
+         *       "estimated": {
+         *         "attributable_host_payouts": "6100.00",
+         *         "net_contribution": "1850.00",
+         *         "roi": "0.1480",
+         *         "unique_clicks": 940
+         *       },
+         *       "funnel": [
+         *         {
+         *           "count": 1200,
+         *           "step": "link_clicks"
+         *         },
+         *         {
+         *           "count": 310,
+         *           "step": "first_opens"
+         *         },
+         *         {
+         *           "count": 140,
+         *           "step": "registrations"
+         *         },
+         *         {
+         *           "count": 41,
+         *           "step": "first_purchases"
+         *         },
+         *         {
+         *           "count": 39,
+         *           "step": "paid_calls"
+         *         },
+         *         {
+         *           "count": 38,
+         *           "step": "qualified_referrals"
+         *         }
+         *       ],
+         *       "observed": {
+         *         "approved_referrals": 36,
+         *         "campaign_expenses": "12500.00",
+         *         "expired_referrals": 10,
+         *         "first_opens": 310,
+         *         "first_purchases": 41,
+         *         "friend_coins_distributed": 1800,
+         *         "gross_purchase_revenue": "20450.00",
+         *         "in_progress_referrals": 81,
+         *         "link_clicks": 1200,
+         *         "paid_calls": 96,
+         *         "paying_users": 41,
+         *         "pending_reviews": 2,
+         *         "purchases": 55,
+         *         "qualified_referrals": 38,
+         *         "referrals_accepted": 132,
+         *         "referrer_coins_distributed": 3600,
+         *         "registrations": 140,
+         *         "rejected_referrals": 3,
+         *         "signup_bonus_coins_distributed": 0,
+         *         "total_coins_distributed": 5400,
+         *         "users_with_paid_call": 39
+         *       }
+         *     }
+         */
+        CampaignAnalytics: {
+            /**
+             * Campaign Id
+             * Format: uuid
+             */
+            campaign_id: string;
+            /** Date From */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
+            /** @description Counted from recorded events and ledger rows. */
+            observed: components["schemas"]["AnalyticsObserved"];
+            /** @description Derived figures; see definitions. */
+            estimated: components["schemas"]["AnalyticsEstimated"];
+            /** Funnel */
+            funnel: components["schemas"]["FunnelStep"][];
+            /** Daily */
+            daily: components["schemas"]["DailyPoint"][];
+            /** Breakdown */
+            breakdown: components["schemas"]["BreakdownRow"][] | null;
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        /**
          * CampaignBonusAnalyticsData
          * @example {
          *       "campaign": {
@@ -6220,6 +8048,114 @@ export interface components {
              * @description Coins left under the limit now, or null when unlimited.
              */
             remaining_coins: number | null;
+        };
+        /** CampaignEvent */
+        CampaignEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Referral Code */
+            referral_code: string | null;
+            /** Referral Id */
+            referral_id: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** Batch Id */
+            batch_id: string | null;
+            /** Utm Source */
+            utm_source: string | null;
+            /** Utm Medium */
+            utm_medium: string | null;
+            /** Utm Campaign */
+            utm_campaign: string | null;
+            /** Utm Content */
+            utm_content: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * CampaignEventList
+         * @example {
+         *       "items": [
+         *         {
+         *           "batch_id": "55555555-5555-4555-8555-555555555555",
+         *           "created_at": "2026-12-20T11:00:00Z",
+         *           "event_type": "link_opened",
+         *           "id": "77777777-7777-4777-8777-777777777777",
+         *           "referral_code": "TEACUP7K3Q",
+         *           "utm_campaign": "tea-cup-chennai",
+         *           "utm_content": "chennai-batch-1",
+         *           "utm_medium": "qr",
+         *           "utm_source": "qr_code"
+         *         }
+         *       ],
+         *       "limit": 50,
+         *       "page": 1,
+         *       "total": 1
+         *     }
+         */
+        CampaignEventList: {
+            /** Items */
+            items: components["schemas"]["CampaignEvent"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+        };
+        /**
+         * CodeAvailability
+         * @example {
+         *       "available": false,
+         *       "code": "TEACUP2027",
+         *       "reason": "taken"
+         *     }
+         */
+        CodeAvailability: {
+            /** Code */
+            code: string;
+            /** Available */
+            available: boolean;
+            /**
+             * Reason
+             * @description Why the expense is voided; kept in the audit log.
+             */
+            reason?: ("missing" | "format" | "looks_like_user_code" | "same_as_current" | "taken") | null;
+        };
+        /**
+         * CodeChangeRequest
+         * @example {
+         *       "referral_code": "TEACUP2028"
+         *     }
+         */
+        CodeChangeRequest: {
+            /**
+             * Referral Code
+             * @description New code; generated when omitted.
+             */
+            referral_code?: string | null;
+        };
+        /** CodeHistoryItem */
+        CodeHistoryItem: {
+            /** Code */
+            code: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Retired At */
+            retired_at: string | null;
         };
         /** CoinPackageData */
         CoinPackageData: {
@@ -6515,6 +8451,28 @@ export interface components {
             message: string;
             data: components["schemas"]["CoinPurchaseVerifyData"];
         };
+        /** DailyPoint */
+        DailyPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Link Clicks */
+            link_clicks: number;
+            /** First Opens */
+            first_opens: number;
+            /** Registrations */
+            registrations: number;
+        };
+        /** Data */
+        Data: {
+            /**
+             * Can Ring
+             * @description Whether calls can now ring this account's phones while the app is closed.
+             */
+            can_ring: boolean;
+        };
         /**
          * DigiLockerDocumentResponse
          * @example {
@@ -6796,6 +8754,96 @@ export interface components {
             data: components["schemas"]["EndCallData"];
         };
         /**
+         * ExpenseCreate
+         * @example {
+         *       "amount": "12500.00",
+         *       "category": "printing",
+         *       "description": "5,000 printed tea cups",
+         *       "incurred_on": "2026-12-20"
+         *     }
+         */
+        ExpenseCreate: {
+            /**
+             * Amount
+             * @description Rupees.
+             */
+            amount: number | string;
+            /**
+             * Incurred On
+             * Format: date
+             * @description Date the money was spent.
+             */
+            incurred_on: string;
+            /**
+             * Category
+             * @description Optional category, e.g. printing or influencer_fee.
+             */
+            category?: string | null;
+            /**
+             * Description
+             * @description Optional description shown to admins.
+             */
+            description: string;
+        };
+        /**
+         * ExpenseData
+         * @example {
+         *       "amount": "12500.00",
+         *       "category": "printing",
+         *       "created_at": "2026-12-20T10:00:00Z",
+         *       "description": "5,000 printed tea cups",
+         *       "id": "66666666-6666-4666-8666-666666666666",
+         *       "incurred_on": "2026-12-20"
+         *     }
+         */
+        ExpenseData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Incurred On
+             * Format: date
+             */
+            incurred_on: string;
+            /** Category */
+            category: string | null;
+            /** Description */
+            description: string;
+            /** Voided At */
+            voided_at: string | null;
+            /** Void Reason */
+            void_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExpenseVoidRequest
+         * @example {
+         *       "reason": "Entered twice"
+         *     }
+         */
+        ExpenseVoidRequest: {
+            /**
+             * Reason
+             * @description Why the expense is voided; kept in the audit log.
+             */
+            reason: string;
+        };
+        /** FunnelStep */
+        FunnelStep: {
+            /** Step */
+            step: string;
+            /** Count */
+            count: number;
+        };
+        /**
          * GoogleLoginRequest
          * @example {
          *       "id_token": "<google_id_token>"
@@ -6837,6 +8885,26 @@ export interface components {
              * @description Optional referral code read from the Play install referrer. Used only when creating a new account and validated on the server; an invalid or ineligible code is ignored and never fails sign-in. Ignored when referral_code is also sent.
              */
             install_referral_code?: string | null;
+            /**
+             * Install Id
+             * @description Optional random id the app creates once per install; links sign-in to the install's first open.
+             */
+            install_id?: string | null;
+            /**
+             * Install Utm Source
+             * @description Optional utm_source from the Play install referrer.
+             */
+            install_utm_source?: string | null;
+            /**
+             * Install Utm Medium
+             * @description Optional utm_medium from the Play install referrer.
+             */
+            install_utm_medium?: string | null;
+            /**
+             * Install Utm Content
+             * @description Optional utm_content from the Play install referrer; identifies a campaign's print batch.
+             */
+            install_utm_content?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -7851,6 +9919,28 @@ export interface components {
             /** Data */
             data: components["schemas"]["IncomingCallItem"][];
         };
+        /** KycBankSummary */
+        KycBankSummary: {
+            /** Verification Id */
+            verification_id: string;
+            /**
+             * Status
+             * @description Latest Reverse Penny Drop bank verification (the newest SUCCESS if there is one).
+             * @enum {string}
+             */
+            status: "CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED";
+            /**
+             * Upi
+             * @description UPI ID the Rs 1 was paid from; payouts go here.
+             */
+            upi?: string | null;
+            /** Masked Bank Account */
+            masked_bank_account?: string | null;
+            /** Ifsc */
+            ifsc?: string | null;
+            /** Verified At */
+            verified_at?: string | null;
+        };
         /** KycPanSummary */
         KycPanSummary: {
             /**
@@ -7870,15 +9960,39 @@ export interface components {
             /** Verified At */
             verified_at?: string | null;
         };
+        /** KycPayoutAccount */
+        KycPayoutAccount: {
+            /**
+             * Method
+             * @description BANK_ACCOUNT: verified by paying Rs 1 (Reverse Penny Drop). UPI: verified UPI ID (older method).
+             * @enum {string}
+             */
+            method: "BANK_ACCOUNT" | "UPI";
+            /**
+             * Vpa
+             * @description UPI ID payouts are sent to.
+             */
+            vpa: string;
+            /** Name At Bank */
+            name_at_bank?: string | null;
+            /** Masked Bank Account */
+            masked_bank_account?: string | null;
+            /** Ifsc */
+            ifsc?: string | null;
+        };
         /** KycStatusData */
         KycStatusData: {
             pan?: components["schemas"]["KycPanSummary"] | null;
             upi?: components["schemas"]["KycUpiSummary"] | null;
+            bank?: components["schemas"]["KycBankSummary"] | null;
             /**
              * Pan Upi Name Match Result
+             * @description PAN name against the payout account's bank name (bank verification if any, else UPI).
              * @enum {string}
              */
             pan_upi_name_match_result: "EXACT_MATCH" | "MATCH" | "PARTIAL_MATCH" | "NO_MATCH" | "UNAVAILABLE";
+            /** @description Where payouts go. Set only when kyc_status is VERIFIED. */
+            payout_account?: components["schemas"]["KycPayoutAccount"] | null;
             /**
              * Kyc Status
              * @enum {string}
@@ -7977,6 +10091,659 @@ export interface components {
              * @description Name of the language in its own script.
              */
             native_name: string;
+        };
+        /**
+         * MarketingCampaignCreate
+         * @example {
+         *       "beneficiary_user_id": "22222222-2222-4222-8222-222222222222",
+         *       "campaign_type": "qr_marketing",
+         *       "friend_reward_coins": 50,
+         *       "friend_reward_enabled": true,
+         *       "min_call_seconds": 60,
+         *       "name": "Tea Cup QR - Chennai",
+         *       "qualification_event": "paid_call_purchased_coins",
+         *       "referrer_reward_coins": 100,
+         *       "referrer_reward_enabled": true,
+         *       "reward_recipient_mode": "designated_account",
+         *       "slug": "tea-cup-chennai"
+         *     }
+         */
+        MarketingCampaignCreate: {
+            /**
+             * Description
+             * @description Optional description shown to admins.
+             */
+            description?: string | null;
+            /**
+             * Campaign Type
+             * @description qr_marketing, influencer, social_media, college, affiliate, offline or other. Sets default UTM tags.
+             * @default other
+             * @enum {string}
+             */
+            campaign_type: "qr_marketing" | "influencer" | "social_media" | "college" | "affiliate" | "offline" | "other";
+            /**
+             * Starts At
+             * @description Referrals are accepted from this time; null means on activation.
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * @description No new referrals after this time; null means no end date.
+             */
+            ends_at?: string | null;
+            /**
+             * Timezone
+             * @description IANA timezone for daily limits and reports, e.g. Asia/Kolkata.
+             */
+            timezone?: string | null;
+            /**
+             * Internal Notes
+             * @description Shown only to admins.
+             */
+            internal_notes?: string | null;
+            /**
+             * Utm Source
+             * @description utm_source added to the campaign's links; defaults by campaign type.
+             */
+            utm_source?: string | null;
+            /**
+             * Utm Medium
+             * @description utm_medium added to the campaign's links; defaults by campaign type.
+             */
+            utm_medium?: string | null;
+            /**
+             * Utm Campaign
+             * @description utm_campaign added to the campaign's links; defaults to the slug.
+             */
+            utm_campaign?: string | null;
+            /**
+             * Reward Recipient Mode
+             * @description Who receives the referrer reward: designated_account (a company or partner account), beneficiary_account (e.g. an influencer's own account) or none (only the new user is rewarded).
+             */
+            reward_recipient_mode?: ("designated_account" | "beneficiary_account" | "none") | null;
+            /**
+             * Beneficiary User Id
+             * @description App user who receives the referrer reward.
+             */
+            beneficiary_user_id?: string | null;
+            /**
+             * Reward Type
+             * @description How rewards are paid. Only fixed_coins today.
+             */
+            reward_type?: "fixed_coins" | null;
+            /**
+             * Referrer Reward Enabled
+             * @description Whether the reward account earns coins for each qualified referral.
+             */
+            referrer_reward_enabled?: boolean | null;
+            /**
+             * Referrer Reward Coins
+             * @description Coins credited to the reward account per qualified referral.
+             */
+            referrer_reward_coins?: number | null;
+            /**
+             * Friend Reward Enabled
+             * @description Whether the new user earns coins when their referral qualifies.
+             */
+            friend_reward_enabled?: boolean | null;
+            /**
+             * Friend Reward Coins
+             * @description Coins credited to the new user when their referral qualifies.
+             */
+            friend_reward_coins?: number | null;
+            /**
+             * Use Global Qualification
+             * @description Copy the organic program's qualification rule at sign-up instead of the values below.
+             */
+            use_global_qualification?: boolean | null;
+            /**
+             * Qualification Event
+             * @description When a referral qualifies: registration, first_purchase, paid_call or paid_call_purchased_coins.
+             */
+            qualification_event?: ("registration" | "first_purchase" | "paid_call" | "paid_call_purchased_coins") | null;
+            /**
+             * Min Call Seconds
+             * @description Paid-call rules: shortest call that counts, in seconds.
+             */
+            min_call_seconds?: number | null;
+            /**
+             * Qualification Window Days
+             * @description Days after sign-up the referral has to qualify before it expires.
+             */
+            qualification_window_days?: number | null;
+            /**
+             * Claim Window Hours
+             * @description Hours after account creation a campaign code can still be applied.
+             */
+            claim_window_hours?: number | null;
+            /**
+             * Minimum Beneficiary Account Age Days
+             * @description Minimum age of the reward account, checked on activation and at each referral.
+             */
+            minimum_beneficiary_account_age_days?: number | null;
+            /**
+             * Min Purchase Coins
+             * @description first_purchase: smallest purchase that counts.
+             */
+            min_purchase_coins?: number | null;
+            /**
+             * Min Purchased Coins Spent
+             * @description paid_call_purchased_coins: purchased coins the call must use.
+             */
+            min_purchased_coins_spent?: number | null;
+            /**
+             * Fraud Checks Enabled
+             * @description Network and review checks. Platform IP checks always run.
+             */
+            fraud_checks_enabled?: boolean | null;
+            /**
+             * Max Lifetime Referrals
+             * @description Most referrals the campaign accepts in total; null means unlimited.
+             */
+            max_lifetime_referrals?: number | null;
+            /**
+             * Max Daily Referrals
+             * @description Most referrals accepted per day in the campaign timezone; null means unlimited.
+             */
+            max_daily_referrals?: number | null;
+            /**
+             * Max Network Signups Per Day
+             * @description Referrals from one network per day before the rest are held for review.
+             */
+            max_network_signups_per_day?: number | null;
+            /**
+             * Manual Review Threshold Per Day
+             * @description Referrals past this count per day are held for review.
+             */
+            manual_review_threshold_per_day?: number | null;
+            /**
+             * Hold All For Review
+             * @description Hold every qualified referral for manual approval before paying.
+             */
+            hold_all_for_review?: boolean | null;
+            /**
+             * Signup Bonus Enabled
+             * @description Pay the sign-up bonus while the campaign is active.
+             */
+            signup_bonus_enabled?: boolean | null;
+            /** @description Optional sign-up bonus settings; created on first use. */
+            signup_bonus?: components["schemas"]["SignupBonusInput"] | null;
+            /**
+             * Name
+             * @description Campaign name shown to admins.
+             */
+            name: string;
+            /**
+             * Slug
+             * @description Lowercase id used in links and reports, e.g. tea-cup-chennai.
+             */
+            slug: string;
+            /**
+             * Referral Code
+             * @description Optional custom code (3-40 letters, digits, '-' or '_'). Generated from the slug when omitted.
+             */
+            referral_code?: string | null;
+        };
+        /**
+         * MarketingCampaignData
+         * @example {
+         *       "accepting_referrals": true,
+         *       "activated_at": "2026-12-20T10:05:00Z",
+         *       "batches": [
+         *         {
+         *           "created_at": "2026-12-20T10:00:00Z",
+         *           "distribution_location": "T Nagar tea stalls",
+         *           "id": "55555555-5555-4555-8555-555555555555",
+         *           "link": "https://emotalker.app/go/ref/TEACUP7K3Q?utm_source=qr_code&utm_medium=qr&utm_campaign=tea-cup-chennai&utm_content=chennai-batch-1",
+         *           "name": "Chennai batch 1",
+         *           "quantity_distributed": 5000,
+         *           "utm_content": "chennai-batch-1"
+         *         }
+         *       ],
+         *       "beneficiary": {
+         *         "email": "marketing@example.com",
+         *         "is_active": true,
+         *         "name": "EmoTalker Marketing",
+         *         "user_id": "22222222-2222-4222-8222-222222222222"
+         *       },
+         *       "beneficiary_user_id": "22222222-2222-4222-8222-222222222222",
+         *       "campaign_type": "qr_marketing",
+         *       "claim_window_hours": 24,
+         *       "code_change_allowed": false,
+         *       "code_history": [
+         *         {
+         *           "code": "TEACUP7K3Q",
+         *           "created_at": "2026-12-20T10:00:00Z",
+         *           "is_active": true
+         *         }
+         *       ],
+         *       "created_at": "2026-12-20T10:00:00Z",
+         *       "expenses": [
+         *         {
+         *           "amount": "12500.00",
+         *           "category": "printing",
+         *           "created_at": "2026-12-20T10:00:00Z",
+         *           "description": "5,000 printed tea cups",
+         *           "id": "66666666-6666-4666-8666-666666666666",
+         *           "incurred_on": "2026-12-20"
+         *         }
+         *       ],
+         *       "fraud_checks_enabled": true,
+         *       "friend_reward_coins": 50,
+         *       "friend_reward_enabled": true,
+         *       "hold_all_for_review": false,
+         *       "id": "44444444-4444-4444-8444-444444444444",
+         *       "link": "https://emotalker.app/go/ref/TEACUP7K3Q?utm_source=qr_code&utm_medium=qr&utm_campaign=tea-cup-chennai",
+         *       "max_daily_referrals": 500,
+         *       "max_lifetime_referrals": 10000,
+         *       "max_network_signups_per_day": 5,
+         *       "min_call_seconds": 60,
+         *       "minimum_beneficiary_account_age_days": 0,
+         *       "name": "Tea Cup QR - Chennai",
+         *       "qualification_event": "paid_call_purchased_coins",
+         *       "qualification_window_days": 30,
+         *       "referral_code": "TEACUP7K3Q",
+         *       "referrer_reward_coins": 100,
+         *       "referrer_reward_enabled": true,
+         *       "reward_recipient_mode": "designated_account",
+         *       "reward_type": "fixed_coins",
+         *       "signup_bonus_enabled": false,
+         *       "slug": "tea-cup-chennai",
+         *       "status": "active",
+         *       "timezone": "Asia/Kolkata",
+         *       "updated_at": "2026-12-20T10:05:00Z",
+         *       "use_global_qualification": false,
+         *       "utm_campaign": "tea-cup-chennai",
+         *       "utm_medium": "qr",
+         *       "utm_source": "qr_code"
+         *     }
+         */
+        MarketingCampaignData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Campaign Type
+             * @enum {string}
+             */
+            campaign_type: "qr_marketing" | "influencer" | "social_media" | "college" | "affiliate" | "offline" | "other";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "paused" | "completed" | "archived";
+            /**
+             * Accepting Referrals
+             * @description Active, inside its dates and holding a live code.
+             */
+            accepting_referrals: boolean;
+            /** Referral Code */
+            referral_code: string | null;
+            /**
+             * Link
+             * @description Share link with the campaign's UTM tags. Encode it in the QR code.
+             */
+            link: string | null;
+            /** Code History */
+            code_history: components["schemas"]["CodeHistoryItem"][];
+            /** Code Change Allowed */
+            code_change_allowed: boolean;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Internal Notes */
+            internal_notes: string | null;
+            /** Utm Source */
+            utm_source: string | null;
+            /** Utm Medium */
+            utm_medium: string | null;
+            /** Utm Campaign */
+            utm_campaign: string | null;
+            /**
+             * Reward Recipient Mode
+             * @enum {string}
+             */
+            reward_recipient_mode: "designated_account" | "beneficiary_account" | "none";
+            /** Beneficiary User Id */
+            beneficiary_user_id: string | null;
+            beneficiary: components["schemas"]["UserBrief"] | null;
+            /** Reward Type */
+            reward_type: string;
+            /** Referrer Reward Enabled */
+            referrer_reward_enabled: boolean;
+            /** Referrer Reward Coins */
+            referrer_reward_coins: number;
+            /** Friend Reward Enabled */
+            friend_reward_enabled: boolean;
+            /** Friend Reward Coins */
+            friend_reward_coins: number;
+            /** Use Global Qualification */
+            use_global_qualification: boolean;
+            /**
+             * Qualification Event
+             * @enum {string}
+             */
+            qualification_event: "registration" | "first_purchase" | "paid_call" | "paid_call_purchased_coins";
+            /** Min Call Seconds */
+            min_call_seconds: number;
+            /** Qualification Window Days */
+            qualification_window_days: number;
+            /** Claim Window Hours */
+            claim_window_hours: number;
+            /** Minimum Beneficiary Account Age Days */
+            minimum_beneficiary_account_age_days: number;
+            /** Min Purchase Coins */
+            min_purchase_coins: number | null;
+            /** Min Purchased Coins Spent */
+            min_purchased_coins_spent: number | null;
+            /** Fraud Checks Enabled */
+            fraud_checks_enabled: boolean;
+            /** Max Lifetime Referrals */
+            max_lifetime_referrals: number | null;
+            /** Max Daily Referrals */
+            max_daily_referrals: number | null;
+            /** Max Network Signups Per Day */
+            max_network_signups_per_day: number | null;
+            /** Manual Review Threshold Per Day */
+            manual_review_threshold_per_day: number | null;
+            /** Hold All For Review */
+            hold_all_for_review: boolean;
+            /** Signup Bonus Enabled */
+            signup_bonus_enabled: boolean;
+            signup_bonus: components["schemas"]["SignupBonusData"] | null;
+            /** Batches */
+            batches: components["schemas"]["BatchData"][];
+            /** Expenses */
+            expenses: components["schemas"]["ExpenseData"][];
+            /** Activated At */
+            activated_at: string | null;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MarketingCampaignList
+         * @example {
+         *       "items": [
+         *         {
+         *           "accepting_referrals": true,
+         *           "campaign_type": "qr_marketing",
+         *           "clicks": 1200,
+         *           "created_at": "2026-12-20T10:00:00Z",
+         *           "first_opens": 310,
+         *           "friend_reward_coins": 50,
+         *           "id": "44444444-4444-4444-8444-444444444444",
+         *           "name": "Tea Cup QR - Chennai",
+         *           "pending_reviews": 2,
+         *           "qualified_referrals": 38,
+         *           "referral_code": "TEACUP7K3Q",
+         *           "referrer_reward_coins": 100,
+         *           "registrations": 140,
+         *           "reward_coins_distributed": 5700,
+         *           "slug": "tea-cup-chennai",
+         *           "status": "active"
+         *         }
+         *       ],
+         *       "limit": 25,
+         *       "page": 1,
+         *       "total": 1
+         *     }
+         */
+        MarketingCampaignList: {
+            /** Items */
+            items: components["schemas"]["MarketingCampaignListItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+        };
+        /** MarketingCampaignListItem */
+        MarketingCampaignListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Campaign Type
+             * @enum {string}
+             */
+            campaign_type: "qr_marketing" | "influencer" | "social_media" | "college" | "affiliate" | "offline" | "other";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "paused" | "completed" | "archived";
+            /** Referral Code */
+            referral_code: string | null;
+            /** Accepting Referrals */
+            accepting_referrals: boolean;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Referrer Reward Coins */
+            referrer_reward_coins: number;
+            /** Friend Reward Coins */
+            friend_reward_coins: number;
+            /** Clicks */
+            clicks: number;
+            /** First Opens */
+            first_opens: number;
+            /** Registrations */
+            registrations: number;
+            /** Qualified Referrals */
+            qualified_referrals: number;
+            /** Pending Reviews */
+            pending_reviews: number;
+            /** Reward Coins Distributed */
+            reward_coins_distributed: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MarketingCampaignUpdate
+         * @example {
+         *       "friend_reward_coins": 75
+         *     }
+         */
+        MarketingCampaignUpdate: {
+            /**
+             * Description
+             * @description Optional description shown to admins.
+             */
+            description?: string | null;
+            /**
+             * Campaign Type
+             * @description qr_marketing, influencer, social_media, college, affiliate, offline or other. Sets default UTM tags.
+             */
+            campaign_type?: ("qr_marketing" | "influencer" | "social_media" | "college" | "affiliate" | "offline" | "other") | null;
+            /**
+             * Starts At
+             * @description Referrals are accepted from this time; null means on activation.
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * @description No new referrals after this time; null means no end date.
+             */
+            ends_at?: string | null;
+            /**
+             * Timezone
+             * @description IANA timezone for daily limits and reports, e.g. Asia/Kolkata.
+             */
+            timezone?: string | null;
+            /**
+             * Internal Notes
+             * @description Shown only to admins.
+             */
+            internal_notes?: string | null;
+            /**
+             * Utm Source
+             * @description utm_source added to the campaign's links; defaults by campaign type.
+             */
+            utm_source?: string | null;
+            /**
+             * Utm Medium
+             * @description utm_medium added to the campaign's links; defaults by campaign type.
+             */
+            utm_medium?: string | null;
+            /**
+             * Utm Campaign
+             * @description utm_campaign added to the campaign's links; defaults to the slug.
+             */
+            utm_campaign?: string | null;
+            /**
+             * Reward Recipient Mode
+             * @description Who receives the referrer reward: designated_account (a company or partner account), beneficiary_account (e.g. an influencer's own account) or none (only the new user is rewarded).
+             */
+            reward_recipient_mode?: ("designated_account" | "beneficiary_account" | "none") | null;
+            /**
+             * Beneficiary User Id
+             * @description App user who receives the referrer reward.
+             */
+            beneficiary_user_id?: string | null;
+            /**
+             * Reward Type
+             * @description How rewards are paid. Only fixed_coins today.
+             */
+            reward_type?: "fixed_coins" | null;
+            /**
+             * Referrer Reward Enabled
+             * @description Whether the reward account earns coins for each qualified referral.
+             */
+            referrer_reward_enabled?: boolean | null;
+            /**
+             * Referrer Reward Coins
+             * @description Coins credited to the reward account per qualified referral.
+             */
+            referrer_reward_coins?: number | null;
+            /**
+             * Friend Reward Enabled
+             * @description Whether the new user earns coins when their referral qualifies.
+             */
+            friend_reward_enabled?: boolean | null;
+            /**
+             * Friend Reward Coins
+             * @description Coins credited to the new user when their referral qualifies.
+             */
+            friend_reward_coins?: number | null;
+            /**
+             * Use Global Qualification
+             * @description Copy the organic program's qualification rule at sign-up instead of the values below.
+             */
+            use_global_qualification?: boolean | null;
+            /**
+             * Qualification Event
+             * @description When a referral qualifies: registration, first_purchase, paid_call or paid_call_purchased_coins.
+             */
+            qualification_event?: ("registration" | "first_purchase" | "paid_call" | "paid_call_purchased_coins") | null;
+            /**
+             * Min Call Seconds
+             * @description Paid-call rules: shortest call that counts, in seconds.
+             */
+            min_call_seconds?: number | null;
+            /**
+             * Qualification Window Days
+             * @description Days after sign-up the referral has to qualify before it expires.
+             */
+            qualification_window_days?: number | null;
+            /**
+             * Claim Window Hours
+             * @description Hours after account creation a campaign code can still be applied.
+             */
+            claim_window_hours?: number | null;
+            /**
+             * Minimum Beneficiary Account Age Days
+             * @description Minimum age of the reward account, checked on activation and at each referral.
+             */
+            minimum_beneficiary_account_age_days?: number | null;
+            /**
+             * Min Purchase Coins
+             * @description first_purchase: smallest purchase that counts.
+             */
+            min_purchase_coins?: number | null;
+            /**
+             * Min Purchased Coins Spent
+             * @description paid_call_purchased_coins: purchased coins the call must use.
+             */
+            min_purchased_coins_spent?: number | null;
+            /**
+             * Fraud Checks Enabled
+             * @description Network and review checks. Platform IP checks always run.
+             */
+            fraud_checks_enabled?: boolean | null;
+            /**
+             * Max Lifetime Referrals
+             * @description Most referrals the campaign accepts in total; null means unlimited.
+             */
+            max_lifetime_referrals?: number | null;
+            /**
+             * Max Daily Referrals
+             * @description Most referrals accepted per day in the campaign timezone; null means unlimited.
+             */
+            max_daily_referrals?: number | null;
+            /**
+             * Max Network Signups Per Day
+             * @description Referrals from one network per day before the rest are held for review.
+             */
+            max_network_signups_per_day?: number | null;
+            /**
+             * Manual Review Threshold Per Day
+             * @description Referrals past this count per day are held for review.
+             */
+            manual_review_threshold_per_day?: number | null;
+            /**
+             * Hold All For Review
+             * @description Hold every qualified referral for manual approval before paying.
+             */
+            hold_all_for_review?: boolean | null;
+            /**
+             * Signup Bonus Enabled
+             * @description Pay the sign-up bonus while the campaign is active.
+             */
+            signup_bonus_enabled?: boolean | null;
+            /** @description Optional sign-up bonus settings; created on first use. */
+            signup_bonus?: components["schemas"]["SignupBonusInput"] | null;
+            /**
+             * Name
+             * @description Campaign name shown to admins.
+             */
+            name?: string | null;
+            /**
+             * Slug
+             * @description Can change only while the campaign is a draft.
+             */
+            slug?: string | null;
         };
         /**
          * MessageResponse
@@ -9228,6 +11995,79 @@ export interface components {
             result?: string | null;
         };
         /**
+         * PushTokenDeleteRequest
+         * @example {
+         *       "kind": "fcm",
+         *       "token": "fcm-registration-token"
+         *     }
+         */
+        PushTokenDeleteRequest: {
+            /**
+             * Kind
+             * @description Which token to remove.
+             * @enum {string}
+             */
+            kind: "fcm" | "voip";
+            /**
+             * Token
+             * @description The token to remove from this account.
+             */
+            token: string;
+        };
+        /**
+         * PushTokenRequest
+         * @example {
+         *       "app_version": "1.0.0+52",
+         *       "kind": "fcm",
+         *       "platform": "android",
+         *       "token": "fcm-registration-token"
+         *     }
+         */
+        PushTokenRequest: {
+            /**
+             * Platform
+             * @description The phone's operating system.
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+            /**
+             * Kind
+             * @description fcm: Firebase Cloud Messaging token (both platforms). voip: Apple PushKit token (iPhone only).
+             * @enum {string}
+             */
+            kind: "fcm" | "voip";
+            /**
+             * Token
+             * @description The token Firebase or Apple issued to this app install.
+             */
+            token: string;
+            /**
+             * App Version
+             * @description App version, for support.
+             */
+            app_version?: string | null;
+        };
+        /**
+         * PushTokenResponse
+         * @example {
+         *       "data": {
+         *         "can_ring": true
+         *       },
+         *       "message": "Push token saved",
+         *       "success": true
+         *     }
+         */
+        PushTokenResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Message */
+            message: string;
+            data: components["schemas"]["Data"];
+        };
+        /**
          * ReferralAckResponse
          * @example {
          *       "data": {
@@ -9344,6 +12184,49 @@ export interface components {
             created_at: string;
             /** Qualified At */
             qualified_at: string | null;
+        };
+        /**
+         * ReferralFirstOpenRequest
+         * @example {
+         *       "install_id": "6f1c0e8a-1d2b-4c3d-9e8f-0a1b2c3d4e5f",
+         *       "referral_code": "TEACUP2027",
+         *       "utm_campaign": "tea-cup",
+         *       "utm_content": "chennai-batch-1",
+         *       "utm_medium": "offline",
+         *       "utm_source": "qr"
+         *     }
+         */
+        ReferralFirstOpenRequest: {
+            /**
+             * Referral Code
+             * @description Campaign code read from the Play install referrer.
+             */
+            referral_code: string;
+            /**
+             * Install Id
+             * @description Random id the app creates once per install. Hashed before storage; counts the install once.
+             */
+            install_id: string;
+            /**
+             * Utm Source
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_source?: string | null;
+            /**
+             * Utm Medium
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_medium?: string | null;
+            /**
+             * Utm Campaign
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_campaign?: string | null;
+            /**
+             * Utm Content
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_content?: string | null;
         };
         /** ReferralFunnel */
         ReferralFunnel: {
@@ -9539,6 +12422,14 @@ export interface components {
          * @example {
          *       "referral_code": "A1B2C3D4E5"
          *     }
+         * @example {
+         *       "referral_code": "TEACUP2027",
+         *       "utm_campaign": "tea-cup",
+         *       "utm_content": "chennai-batch-1",
+         *       "utm_medium": "offline",
+         *       "utm_source": "qr",
+         *       "visitor_key": "<hashed visitor key>"
+         *     }
          */
         ReferralLinkOpenedRequest: {
             /**
@@ -9546,6 +12437,31 @@ export interface components {
              * @description Code from the opened /go/ref/<code> link, as typed in the URL.
              */
             referral_code: string;
+            /**
+             * Utm Source
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_source?: string | null;
+            /**
+             * Utm Medium
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_medium?: string | null;
+            /**
+             * Utm Campaign
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_campaign?: string | null;
+            /**
+             * Utm Content
+             * @description Optional UTM tag from the opened link. Treated as a label only; malformed values are ignored.
+             */
+            utm_content?: string | null;
+            /**
+             * Visitor Key
+             * @description Opaque per-visitor key computed by the Worker (a hash, never a raw IP). Hashed again before storage.
+             */
+            visitor_key?: string | null;
         };
         /** ReferralProgramInfo */
         ReferralProgramInfo: {
@@ -10212,6 +13128,50 @@ export interface components {
             /** Profile Picture */
             profile_picture?: string | null;
         };
+        /** RpdPayment */
+        RpdPayment: {
+            /**
+             * Valid Until
+             * Format: date-time
+             * @description Pay before this time (about 10 minutes after creation).
+             */
+            valid_until: string;
+            /**
+             * Upi Link
+             * @description Generic UPI intent (upi://pay?...): opens the UPI app chooser.
+             */
+            upi_link: string | null;
+            /**
+             * Gpay
+             * @description Google Pay deep link.
+             */
+            gpay: string | null;
+            /**
+             * Phonepe
+             * @description PhonePe deep link.
+             */
+            phonepe: string | null;
+            /**
+             * Paytm
+             * @description Paytm deep link.
+             */
+            paytm: string | null;
+            /**
+             * Bhim
+             * @description BHIM deep link.
+             */
+            bhim: string | null;
+            /**
+             * Url
+             * @description Cashfree hosted payment page, only if enabled on the Cashfree account.
+             */
+            url: string | null;
+            /**
+             * Qr Code
+             * @description Base64 PNG QR code to scan from another phone.
+             */
+            qr_code: string | null;
+        };
         /**
          * SendDeletionOTPData
          * @description Information about the issued OTP challenge.
@@ -10261,6 +13221,80 @@ export interface components {
             message: string;
             data: components["schemas"]["SendDeletionOTPData"];
         };
+        /** SignupBonusData */
+        SignupBonusData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Campaign Code */
+            campaign_code: string | null;
+            /**
+             * Paying
+             * @description True while the bonus is enabled and the campaign is active.
+             */
+            paying: boolean;
+            /** Bonus Coins */
+            bonus_coins: number;
+            /** Validity Days */
+            validity_days: number;
+            /** Max Recipients */
+            max_recipients: number | null;
+            /** Max Total Coins */
+            max_total_coins: number | null;
+            /** Min App Version */
+            min_app_version: string | null;
+            /** Description */
+            description: string;
+            /** Notification Message */
+            notification_message: string;
+            /** Recipients Count */
+            recipients_count: number;
+            /** Coins Distributed */
+            coins_distributed: number;
+        };
+        /**
+         * SignupBonusInput
+         * @description Promo coins credited to every new user from this campaign at sign-up.
+         */
+        SignupBonusInput: {
+            /**
+             * Bonus Coins
+             * @description Promo coins per new user.
+             */
+            bonus_coins?: number | null;
+            /**
+             * Validity Days
+             * @description Days before unspent bonus coins expire.
+             */
+            validity_days?: number | null;
+            /**
+             * Max Recipients
+             * @description Most users credited; null means unlimited.
+             */
+            max_recipients?: number | null;
+            /**
+             * Max Total Coins
+             * @description Most promo coins in total; null means unlimited.
+             */
+            max_total_coins?: number | null;
+            /**
+             * Min App Version
+             * @description Optional minimum app version, e.g. 1.4.0.
+             */
+            min_app_version?: string | null;
+            /**
+             * Description
+             * @description Wallet ledger description.
+             */
+            description?: string | null;
+            /**
+             * Notification Message
+             * @description Message to the user; {coins} is replaced by the amount.
+             */
+            notification_message?: string | null;
+        };
         /**
          * StartCallRequest
          * @example {
@@ -10306,6 +13340,25 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["CallResponseData"];
+        };
+        /** StatusBadge */
+        StatusBadge: {
+            /**
+             * Value
+             * @description The raw status value.
+             */
+            value: string;
+            /**
+             * Label
+             * @description Short human label, e.g. Verified or Refund pending.
+             */
+            label: string;
+            /**
+             * Tone
+             * @description Badge color: success green, warning amber, danger red, info blue, neutral grey.
+             * @enum {string}
+             */
+            tone: "success" | "warning" | "danger" | "info" | "neutral";
         };
         /**
          * SupportTicketCreate
@@ -10751,6 +13804,20 @@ export interface components {
             success: boolean;
             data: components["schemas"]["UpiVerificationData"];
         };
+        /** UserBrief */
+        UserBrief: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            /** Is Active */
+            is_active: boolean;
+        };
         /** UserLanguagesData */
         UserLanguagesData: {
             /**
@@ -10997,6 +14064,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Invoice Id
+             * @description Issued invoice for the coin purchase this credit came from; null for every other entry. Download it with GET /api/v1/invoices/{invoice_id}/download.
+             */
+            invoice_id?: string | null;
+            /**
+             * Invoice Number
+             * @description That invoice's number, for display; null when invoice_id is null.
+             */
+            invoice_number?: string | null;
         };
         /** WalletTransactionPage */
         WalletTransactionPage: {
@@ -11176,405 +14253,6 @@ export interface components {
              * @default true
              */
             success: boolean;
-        };
-        /** Data */
-        Data: {
-            /**
-             * Can Ring
-             * @description Whether calls can now ring this account's phones while the app is closed.
-             */
-            can_ring: boolean;
-        };
-        /**
-         * PushTokenDeleteRequest
-         * @example {
-         *       "kind": "fcm",
-         *       "token": "fcm-registration-token"
-         *     }
-         */
-        PushTokenDeleteRequest: {
-            /**
-             * Kind
-             * @description Which token to remove.
-             * @enum {string}
-             */
-            kind: "fcm" | "voip";
-            /**
-             * Token
-             * @description The token to remove from this account.
-             */
-            token: string;
-        };
-        /**
-         * PushTokenRequest
-         * @example {
-         *       "app_version": "1.0.0+52",
-         *       "kind": "fcm",
-         *       "platform": "android",
-         *       "token": "fcm-registration-token"
-         *     }
-         */
-        PushTokenRequest: {
-            /**
-             * Platform
-             * @description The phone's operating system.
-             * @enum {string}
-             */
-            platform: "android" | "ios";
-            /**
-             * Kind
-             * @description fcm: Firebase Cloud Messaging token (both platforms). voip: Apple PushKit token (iPhone only).
-             * @enum {string}
-             */
-            kind: "fcm" | "voip";
-            /**
-             * Token
-             * @description The token Firebase or Apple issued to this app install.
-             */
-            token: string;
-            /**
-             * App Version
-             * @description App version, for support.
-             */
-            app_version?: string | null;
-        };
-        /**
-         * PushTokenResponse
-         * @example {
-         *       "data": {
-         *         "can_ring": true
-         *       },
-         *       "message": "Push token saved",
-         *       "success": true
-         *     }
-         */
-        PushTokenResponse: {
-            /**
-             * Success
-             * @default true
-             */
-            success: boolean;
-            /** Message */
-            message: string;
-            data: components["schemas"]["Data"];
-        };
-        /** AdminInvoiceDetail */
-        AdminInvoiceDetail: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Invoice Number
-             * @description Set once the invoice is issued.
-             */
-            invoice_number: string | null;
-            /**
-             * Status
-             * @description issued invoices are final; review_required needs finance to check the tax inputs.
-             * @enum {string}
-             */
-            status: "pending" | "review_required" | "issued" | "failed";
-            /**
-             * Document Status
-             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
-             */
-            document_status: ("pending" | "processing" | "ready" | "failed") | null;
-            /**
-             * User Id
-             * Format: uuid
-             * @description App user who bought the coins.
-             */
-            user_id: string;
-            /** User Email */
-            user_email: string | null;
-            /** User Name */
-            user_name: string | null;
-            /**
-             * Purchase Id
-             * Format: uuid
-             * @description The coin purchase this invoice is for.
-             */
-            purchase_id: string;
-            /** Issued At */
-            issued_at: string | null;
-            /** Paid At */
-            paid_at: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Payment Provider */
-            payment_provider: string | null;
-            /**
-             * Payment Reference
-             * @description Payment ID from the payment provider.
-             */
-            payment_reference: string | null;
-            /** Currency */
-            currency: string | null;
-            /** Total Credited Coins */
-            total_credited_coins: number | null;
-            /**
-             * Taxable Amount
-             * @description Amount before tax, two decimals.
-             */
-            taxable_amount: string | null;
-            /** Total Tax */
-            total_tax: string | null;
-            /**
-             * Total Amount
-             * @description Amount paid including tax, two decimals.
-             */
-            total_amount: string | null;
-            /** Purchased Coins */
-            purchased_coins: number | null;
-            /** Package Bonus Coins */
-            package_bonus_coins: number | null;
-            /** Offer Bonus Coins */
-            offer_bonus_coins: number | null;
-            /**
-             * Original Amount
-             * @description Package price before any offer discount.
-             */
-            original_amount: string | null;
-            /** Paid Amount */
-            paid_amount: string | null;
-            /**
-             * Seller
-             * @description Seller as printed: legal_name, address lines, state, gstin.
-             */
-            seller: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Buyer
-             * @description Buyer as printed: name, email, billing_address, billing_state.
-             */
-            buyer: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Place Of Supply
-             * @description name and GST state code.
-             */
-            place_of_supply: {
-                [key: string]: unknown;
-            } | null;
-            /** Line Items */
-            line_items: {
-                [key: string]: unknown;
-            }[] | null;
-            /**
-             * Tax Components
-             * @description CGST/SGST or IGST with rate (percent) and amount.
-             */
-            tax_components: {
-                [key: string]: unknown;
-            }[] | null;
-        };
-        /**
-         * AdminInvoiceDetailResponse
-         * @example {
-         *       "data": {
-         *         "buyer": {
-         *           "billing_address": [
-         *             "Kochi"
-         *           ],
-         *           "billing_state": {
-         *             "code": "32",
-         *             "name": "Kerala"
-         *           },
-         *           "email": "asha@example.com",
-         *           "name": "Asha Nair"
-         *         },
-         *         "created_at": "2026-12-20T10:00:05Z",
-         *         "currency": "INR",
-         *         "document_status": "ready",
-         *         "id": "11111111-1111-4111-8111-111111111111",
-         *         "invoice_number": "EMT/2026-27/000123",
-         *         "issued_at": "2026-12-20T10:01:00Z",
-         *         "line_items": [
-         *           {
-         *             "package_description": "Starter pack",
-         *             "sac": "998439",
-         *             "taxable_value": "100.00"
-         *           }
-         *         ],
-         *         "offer_bonus_coins": 0,
-         *         "original_amount": "118.00",
-         *         "package_bonus_coins": 10,
-         *         "paid_amount": "118.00",
-         *         "paid_at": "2026-12-20T10:00:00Z",
-         *         "payment_provider": "razorpay",
-         *         "payment_reference": "pay_ABC123",
-         *         "place_of_supply": {
-         *           "code": "32",
-         *           "name": "Kerala"
-         *         },
-         *         "purchase_id": "44444444-4444-4444-8444-444444444444",
-         *         "purchased_coins": 100,
-         *         "seller": {
-         *           "address": [
-         *             "Bengaluru"
-         *           ],
-         *           "gstin": "29ABCDE1234F1Z5",
-         *           "legal_name": "BigNext Technologies Private Limited",
-         *           "state": {
-         *             "code": "29",
-         *             "name": "Karnataka"
-         *           }
-         *         },
-         *         "status": "issued",
-         *         "tax_components": [
-         *           {
-         *             "amount": "18.00",
-         *             "name": "IGST",
-         *             "rate": "18.000000"
-         *           }
-         *         ],
-         *         "taxable_amount": "100.00",
-         *         "total_amount": "118.00",
-         *         "total_credited_coins": 110,
-         *         "total_tax": "18.00",
-         *         "user_email": "asha@example.com",
-         *         "user_id": "33333333-3333-4333-8333-333333333333",
-         *         "user_name": "Asha Nair"
-         *       },
-         *       "success": true
-         *     }
-         */
-        AdminInvoiceDetailResponse: {
-            /**
-             * Success
-             * @default true
-             */
-            success: boolean;
-            data: components["schemas"]["AdminInvoiceDetail"];
-        };
-        /** AdminInvoiceListData */
-        AdminInvoiceListData: {
-            /** Items */
-            items: components["schemas"]["AdminInvoiceSummary"][];
-            pagination: components["schemas"]["Pagination"];
-        };
-        /**
-         * AdminInvoiceListResponse
-         * @example {
-         *       "data": {
-         *         "items": [
-         *           {
-         *             "created_at": "2026-12-20T10:00:05Z",
-         *             "currency": "INR",
-         *             "document_status": "ready",
-         *             "id": "11111111-1111-4111-8111-111111111111",
-         *             "invoice_number": "EMT/2026-27/000123",
-         *             "issued_at": "2026-12-20T10:01:00Z",
-         *             "paid_at": "2026-12-20T10:00:00Z",
-         *             "payment_provider": "razorpay",
-         *             "payment_reference": "pay_ABC123",
-         *             "purchase_id": "44444444-4444-4444-8444-444444444444",
-         *             "status": "issued",
-         *             "taxable_amount": "100.00",
-         *             "total_amount": "118.00",
-         *             "total_credited_coins": 110,
-         *             "total_tax": "18.00",
-         *             "user_email": "asha@example.com",
-         *             "user_id": "33333333-3333-4333-8333-333333333333",
-         *             "user_name": "Asha Nair"
-         *           }
-         *         ],
-         *         "pagination": {
-         *           "page": 1,
-         *           "page_size": 20,
-         *           "total": 1,
-         *           "total_pages": 1
-         *         }
-         *       },
-         *       "success": true
-         *     }
-         */
-        AdminInvoiceListResponse: {
-            /**
-             * Success
-             * @default true
-             */
-            success: boolean;
-            data: components["schemas"]["AdminInvoiceListData"];
-        };
-        /** AdminInvoiceSummary */
-        AdminInvoiceSummary: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Invoice Number
-             * @description Set once the invoice is issued.
-             */
-            invoice_number: string | null;
-            /**
-             * Status
-             * @description issued invoices are final; review_required needs finance to check the tax inputs.
-             * @enum {string}
-             */
-            status: "pending" | "review_required" | "issued" | "failed";
-            /**
-             * Document Status
-             * @description State of the PDF. Only ready PDFs can be downloaded; null before the PDF is queued.
-             */
-            document_status: ("pending" | "processing" | "ready" | "failed") | null;
-            /**
-             * User Id
-             * Format: uuid
-             * @description App user who bought the coins.
-             */
-            user_id: string;
-            /** User Email */
-            user_email: string | null;
-            /** User Name */
-            user_name: string | null;
-            /**
-             * Purchase Id
-             * Format: uuid
-             * @description The coin purchase this invoice is for.
-             */
-            purchase_id: string;
-            /** Issued At */
-            issued_at: string | null;
-            /** Paid At */
-            paid_at: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Payment Provider */
-            payment_provider: string | null;
-            /**
-             * Payment Reference
-             * @description Payment ID from the payment provider.
-             */
-            payment_reference: string | null;
-            /** Currency */
-            currency: string | null;
-            /** Total Credited Coins */
-            total_credited_coins: number | null;
-            /**
-             * Taxable Amount
-             * @description Amount before tax, two decimals.
-             */
-            taxable_amount: string | null;
-            /** Total Tax */
-            total_tax: string | null;
-            /**
-             * Total Amount
-             * @description Amount paid including tax, two decimals.
-             */
-            total_amount: string | null;
         };
     };
     responses: never;
@@ -11835,7 +14513,7 @@ export interface operations {
                      *         "access_token": "<access_token>",
                      *         "refresh_token": "<refresh_token>",
                      *         "token_type": "bearer",
-                     *         "expires_in": 900
+                     *         "expires_in": 1800
                      *       }
                      *     }
                      */
@@ -11881,7 +14559,7 @@ export interface operations {
                      *         "access_token": "<access_token>",
                      *         "refresh_token": "<refresh_token>",
                      *         "token_type": "bearer",
-                     *         "expires_in": 900
+                     *         "expires_in": 1800
                      *       }
                      *     }
                      */
@@ -15426,7 +18104,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Purchase was already failed or refunded. */
+            /** @description Purchase or payment conflict. Do not initiate another charge. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15441,6 +18119,168 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Capture pending or verification unavailable. Retry the same verification. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_invoices_api_v1_invoices_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invoice_details_api_v1_invoices__invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_invoice_api_v1_invoices__invoice_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invoice PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invoice or archived PDF not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invoice PDF is not ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice PDF storage is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16118,7 +18958,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A campaign with this code already exists. */
+            /** @description Campaign bonuses are managed in Marketing Campaigns. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16181,6 +19021,13 @@ export interface operations {
             };
             /** @description Configuration not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This bonus belongs to a marketing campaign; edit it there. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16302,6 +19149,1257 @@ export interface operations {
             };
             /** @description Invalid or too long period. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_campaigns_api_v1_admin_marketing_campaigns_get: {
+        parameters: {
+            query?: {
+                /** @description Only campaigns in this status. */
+                status?: ("draft" | "active" | "paused" | "completed" | "archived") | null;
+                /** @description Only campaigns of this type. */
+                campaign_type?: ("qr_marketing" | "influencer" | "social_media" | "college" | "affiliate" | "offline" | "other") | null;
+                /** @description Part of the name or slug, or an exact code. */
+                search?: string | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Rows per page, up to 100. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignList"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_campaign_api_v1_admin_marketing_campaigns_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingCampaignCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    code_availability_api_v1_admin_marketing_campaigns_code_availability_get: {
+        parameters: {
+            query: {
+                /** @description Code to check; case-insensitive. */
+                code: string;
+                /** @description When changing a campaign's code, that campaign. */
+                campaign_id?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAvailability"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_api_v1_admin_marketing_campaigns__campaign_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_campaign_api_v1_admin_marketing_campaigns__campaign_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingCampaignUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activate_campaign_api_v1_admin_marketing_campaigns__campaign_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pause_campaign_api_v1_admin_marketing_campaigns__campaign_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    complete_campaign_api_v1_admin_marketing_campaigns__campaign_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archive_campaign_api_v1_admin_marketing_campaigns__campaign_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_code_api_v1_admin_marketing_campaigns__campaign_id__code_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCampaignData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_batch_api_v1_admin_marketing_campaigns__campaign_id__batches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed in the campaign's current state, or the code or slug is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_batch_api_v1_admin_marketing_campaigns__campaign_id__batches__batch_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+                /** @description Batch ID. */
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign or batch not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_expense_api_v1_admin_marketing_campaigns__campaign_id__expenses_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    void_expense_api_v1_admin_marketing_campaigns__campaign_id__expenses__expense_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+                /** @description Expense ID. */
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseData"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.manage permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign or expense not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already voided. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid campaign settings. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_analytics_api_v1_admin_marketing_campaigns__campaign_id__analytics_get: {
+        parameters: {
+            query?: {
+                /** @description Period start (ISO 8601). */
+                date_from?: string | null;
+                /** @description Period end, exclusive (ISO 8601). */
+                date_to?: string | null;
+                /** @description Optional breakdown: batch, utm_source, utm_medium or utm_content. */
+                group_by?: ("batch" | "utm_source" | "utm_medium" | "utm_content") | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignAnalytics"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or too long period. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_events_api_v1_admin_marketing_campaigns__campaign_id__events_get: {
+        parameters: {
+            query?: {
+                /** @description Only events of this type, e.g. link_opened. */
+                event_type?: string | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Rows per page, up to 200. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignEventList"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_referrals_api_v1_admin_marketing_campaigns__campaign_id__referrals_get: {
+        parameters: {
+            query?: {
+                /** @description Only referrals in this status. */
+                status?: ("pending" | "registered" | "qualified" | "rewarded" | "rejected" | "expired") | null;
+                /** @description True for referrals with fraud signals, false for clean ones. */
+                flagged?: boolean | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Rows per page, up to 100. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferralList"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_campaign_api_v1_admin_marketing_campaigns__campaign_id__export_csv_get: {
+        parameters: {
+            query?: {
+                /** @description Registered at or after (ISO 8601). */
+                date_from?: string | null;
+                /** @description Registered before (ISO 8601). */
+                date_to?: string | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Campaign ID. */
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV download. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example user_id,registered_at,first_open_at,source,outcome,batch,utm_source,utm_medium,utm_campaign,utm_content,referral_id,referral_status,flagged,referrer_coins,friend_coins,paid_purchases,gross_purchase_revenue */
+                    "text/csv": string;
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing marketing.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_push_token_api_v1_devices_push_token_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Preferred language for API response messages. Supported languages: English (en), Malayalam (ml), Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Supports regional language codes and quality values. Defaults to English when no supported language is provided. */
+                "Accept-Language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTokenResponse"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid token or platform. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_push_token_api_v1_devices_push_token_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Preferred language for API response messages. Supported languages: English (en), Malayalam (ml), Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Supports regional language codes and quality values. Defaults to English when no supported language is provided. */
+                "Accept-Language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTokenResponse"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid token or platform. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storage is temporarily unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16431,6 +20529,370 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_bank_verifications_api_v1_admin_bank_verifications_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Only this app user's verifications. */
+                user_id?: string | null;
+                /** @description CREATED, SUCCESS, FAILURE or EXPIRED. */
+                status?: ("CREATED" | "SUCCESS" | "FAILURE" | "EXPIRED") | null;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBankVerificationListResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing bank_verifications.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Verification storage is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_bank_verification_api_v1_admin_bank_verifications__verification_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBankVerificationResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing bank_verifications.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such verification. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Verification storage is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_invoices_api_v1_admin_invoices_get: {
+        parameters: {
+            query?: {
+                /** @description Invoice number, payment reference, email, name or UUID. */
+                search?: string | null;
+                /** @description Only invoices in this status. */
+                status?: ("pending" | "review_required" | "issued" | "failed") | null;
+                /** @description Only invoices whose PDF is in this state. */
+                document_status?: ("pending" | "processing" | "ready" | "failed") | null;
+                /** @description Only this app user's invoices. */
+                user_id?: string | null;
+                /** @description Issued (or created) at or after, ISO 8601. */
+                date_from?: string | null;
+                /** @description Issued (or created) before, ISO 8601. */
+                date_to?: string | null;
+                /** @description One-based page number. */
+                page?: number;
+                /** @description Invoices per page. */
+                page_size?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvoiceListResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    get_invoice_api_v1_admin_invoices__invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Invoice ID. */
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvoiceDetailResponse"];
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No such invoice, or its PDF is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+        };
+    };
+    download_invoice_api_v1_admin_invoices__invoice_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Invoice ID. */
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Admin authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Missing invoices.read permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description No such invoice, or its PDF is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description The invoice isn't issued yet or its PDF is still being generated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Invoice storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutErrorResponse"];
+                };
             };
         };
     };
@@ -17049,6 +21511,59 @@ export interface operations {
             };
         };
     };
+    first_open_api_v1_referrals_first_open_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralFirstOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralAckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many referral requests; retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Referral storage unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_settings_api_v1_admin_referrals_settings_get: {
         parameters: {
             query?: never;
@@ -17210,11 +21725,15 @@ export interface operations {
                 /** @description True for referrals with fraud signals, false for clean ones. */
                 flagged?: boolean | null;
                 /** @description How the referral was attributed. */
-                source?: ("install_referrer" | "link" | "manual" | "signup") | null;
+                source?: ("install_referrer" | "link" | "manual" | "signup" | "legacy_utm") | null;
                 /** @description Created at or after (ISO 8601). */
                 date_from?: string | null;
                 /** @description Created before (ISO 8601). */
                 date_to?: string | null;
+                /** @description organic for friends' codes, campaign for marketing campaigns. */
+                kind?: ("organic" | "campaign") | null;
+                /** @description Only referrals from this marketing campaign. */
+                campaign_id?: string | null;
             };
             header?: {
                 /**
@@ -17276,11 +21795,15 @@ export interface operations {
                 /** @description True for referrals with fraud signals, false for clean ones. */
                 flagged?: boolean | null;
                 /** @description How the referral was attributed. */
-                source?: ("install_referrer" | "link" | "manual" | "signup") | null;
+                source?: ("install_referrer" | "link" | "manual" | "signup" | "legacy_utm") | null;
                 /** @description Created at or after (ISO 8601). */
                 date_from?: string | null;
                 /** @description Created before (ISO 8601). */
                 date_to?: string | null;
+                /** @description organic for friends' codes, campaign for marketing campaigns. */
+                kind?: ("organic" | "campaign") | null;
+                /** @description Only referrals from this marketing campaign. */
+                campaign_id?: string | null;
             };
             header?: {
                 /**
@@ -17300,7 +21823,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example id,referral_code,status,referrer_user_id,referrer_name,referrer_email,referred_user_id,referred_name,referred_email,attribution_source,attribution_campaign,flagged,flag_reasons,created_at,qualified_at,rewarded_at,rejected_at,rejection_reason,expired_at,referrer_coins,referred_coins */
+                    /** @example id,kind,referral_code,status,referrer_user_id,referrer_name,referrer_email,referred_user_id,referred_name,referred_email,campaign_id,campaign_name,attribution_source,attribution_campaign,flagged,flag_reasons,created_at,qualified_at,rewarded_at,rejected_at,rejection_reason,expired_at,referrer_coins,referred_coins */
                     "text/csv": string;
                 };
             };
@@ -19407,6 +23930,268 @@ export interface operations {
             };
         };
     };
+    start_bank_verification_api_v1_bank_verification_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankVerificationStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankVerificationStartResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can verify a bank account for payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description A verification is already being created. Try again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Malformed verification ID, or consent missing. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Too many refreshes, or Cashfree is rate limiting. See Retry-After. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Cashfree failed or answered unexpectedly; the stored status is unchanged. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Not configured, Cashfree rejected our credentials or IP, or storage is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Cashfree timed out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+        };
+    };
+    get_bank_verification_api_v1_bank_verification__verification_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Our verification ID for the RPD request. */
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankVerificationResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can verify a bank account for payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description No such verification for this account (also for another user's ID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Malformed verification ID, or consent missing. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_bank_verification_api_v1_bank_verification__verification_id__refresh_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description Our verification ID for the RPD request. */
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankVerificationRefreshResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only hosts can verify a bank account for payouts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description No such verification for this account (also for another user's ID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Malformed verification ID, or consent missing. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Too many refreshes, or Cashfree is rate limiting. See Retry-After. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Cashfree failed or answered unexpectedly; the stored status is unchanged. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Not configured, Cashfree rejected our credentials or IP, or storage is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+            /** @description Cashfree timed out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationErrorResponse"];
+                };
+            };
+        };
+    };
     get_turn_credentials_api_v1_turn_credentials_get: {
         parameters: {
             query?: never;
@@ -20578,338 +25363,6 @@ export interface operations {
                      *     }
                      */
                     "application/json": unknown;
-                };
-            };
-        };
-    };
-    register_push_token_api_v1_devices_push_token_put: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Preferred language for API response messages. Supported languages: English (en), Malayalam (ml), Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Supports regional language codes and quality values. Defaults to English when no supported language is provided. */
-                "Accept-Language"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushTokenRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushTokenResponse"];
-                };
-            };
-            /** @description Authentication required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid token or platform. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Storage is temporarily unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    remove_push_token_api_v1_devices_push_token_delete: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Preferred language for API response messages. Supported languages: English (en), Malayalam (ml), Kannada (kn), Hindi (hi), Tamil (ta), and Telugu (te). Supports regional language codes and quality values. Defaults to English when no supported language is provided. */
-                "Accept-Language"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushTokenDeleteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushTokenResponse"];
-                };
-            };
-            /** @description Authentication required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid token or platform. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Storage is temporarily unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    list_invoices_api_v1_admin_invoices_get: {
-        parameters: {
-            query?: {
-                /** @description Invoice number, payment reference, email, name or UUID. */
-                search?: string | null;
-                /** @description Only invoices in this status. */
-                status?: ("pending" | "review_required" | "issued" | "failed") | null;
-                /** @description Only invoices whose PDF is in this state. */
-                document_status?: ("pending" | "processing" | "ready" | "failed") | null;
-                /** @description Only this app user's invoices. */
-                user_id?: string | null;
-                /** @description Issued (or created) at or after, ISO 8601. */
-                date_from?: string | null;
-                /** @description Issued (or created) before, ISO 8601. */
-                date_to?: string | null;
-                /** @description One-based page number. */
-                page?: number;
-                /** @description Invoices per page. */
-                page_size?: number;
-            };
-            header?: {
-                /**
-                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
-                 * @example ml
-                 */
-                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminInvoiceListResponse"];
-                };
-            };
-            /** @description Admin authentication required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Missing invoices.read permission. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Invoice storage is temporarily unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-        };
-    };
-    get_invoice_api_v1_admin_invoices__invoice_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
-                 * @example ml
-                 */
-                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
-            };
-            path: {
-                /** @description Invoice ID. */
-                invoice_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminInvoiceDetailResponse"];
-                };
-            };
-            /** @description Admin authentication required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Missing invoices.read permission. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description No such invoice, or its PDF is missing from storage. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Invoice storage is temporarily unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-        };
-    };
-    download_invoice_api_v1_admin_invoices__invoice_id__download_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
-                 * @example ml
-                 */
-                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
-            };
-            path: {
-                /** @description Invoice ID. */
-                invoice_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The invoice PDF. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": unknown;
-                };
-            };
-            /** @description Admin authentication required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Missing invoices.read permission. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description No such invoice, or its PDF is missing from storage. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description The invoice isn't issued yet or its PDF is still being generated. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Invoice storage is temporarily unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayoutErrorResponse"];
                 };
             };
         };

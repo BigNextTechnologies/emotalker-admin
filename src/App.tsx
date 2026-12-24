@@ -21,6 +21,9 @@ import { MyAccountPage } from '@/pages/MyAccountPage';
 // Recharts is heavy; load Offers on demand.
 const OffersPage = lazy(() => import('@/pages/offers/OffersPage').then((m) => ({ default: m.OffersPage })));
 const ReferralsPage = lazy(() => import('@/pages/referrals/ReferralsPage').then((m) => ({ default: m.ReferralsPage })));
+const CampaignsPage = lazy(() => import('@/pages/campaigns/CampaignsPage').then((m) => ({ default: m.CampaignsPage })));
+const CampaignNewPage = lazy(() => import('@/pages/campaigns/CampaignsPage').then((m) => ({ default: m.CampaignNewPage })));
+const CampaignDetailPage = lazy(() => import('@/pages/campaigns/CampaignDetailPage').then((m) => ({ default: m.CampaignDetailPage })));
 const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage').then((m) => ({ default: m.InvoicesPage })));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
@@ -68,6 +71,9 @@ export function buildRoutes(queryClient: QueryClient): RouteObject[] {
               : []),
             { path: 'invoices', element: <RequirePermission anyOf={['invoices.read']}>{lazyEl(<InvoicesPage />)}</RequirePermission> },
             { path: 'referrals', element: <RequirePermission anyOf={['referrals.read']}>{lazyEl(<ReferralsPage />)}</RequirePermission> },
+            { path: 'campaigns', element: <RequirePermission anyOf={['marketing.read']}>{lazyEl(<CampaignsPage />)}</RequirePermission> },
+            { path: 'campaigns/new', element: <RequirePermission anyOf={['marketing.manage']}>{lazyEl(<CampaignNewPage />)}</RequirePermission> },
+            { path: 'campaigns/:campaignId', element: <RequirePermission anyOf={['marketing.read']}>{lazyEl(<CampaignDetailPage />)}</RequirePermission> },
             { path: 'payouts', element: <RequirePermission anyOf={['payouts.read']}><PayoutsPage /></RequirePermission> },
             { path: 'me', element: <MyAccountPage /> },
             { path: '*', element: <NotFoundPage /> },

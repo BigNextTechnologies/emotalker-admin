@@ -18,7 +18,7 @@ export type ReferralSort = NonNullable<ReferralListQuery['sort_by']>;
 export type QualificationEvent = ReferralSettings['qualification_event'];
 
 export const REFERRAL_STATUSES: ReferralStatus[] = ['pending', 'registered', 'qualified', 'rewarded', 'rejected', 'expired'];
-export const REFERRAL_SOURCES: ReferralSource[] = ['install_referrer', 'link', 'manual', 'signup'];
+export const REFERRAL_SOURCES: ReferralSource[] = ['install_referrer', 'link', 'manual', 'signup', 'legacy_utm'];
 export const QUALIFICATION_EVENTS: QualificationEvent[] = ['paid_call_purchased_coins', 'paid_call', 'first_purchase'];
 
 const base = '/api/v1/admin/referrals';

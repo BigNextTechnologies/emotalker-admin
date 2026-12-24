@@ -30,6 +30,8 @@ export const BACKEND_PERMISSIONS = [
   'payouts.manage',
   'referrals.read',
   'referrals.manage',
+  'marketing.read',
+  'marketing.manage',
   'invoices.read',
 ] as const;
 
@@ -63,11 +65,13 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'payouts.manage',
     'referrals.read',
     'referrals.manage',
+    'marketing.read',
+    'marketing.manage',
     'invoices.read',
   ],
   admin: [],
   support: ['users.block'],
-  finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage', 'referrals.read', 'invoices.read'],
+  finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage', 'referrals.read', 'marketing.read', 'invoices.read'],
 };
 
 const UI_GRANTS: Record<Role, readonly Permission[]> = {
@@ -121,6 +125,8 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'payouts.manage': 'Approve (sends money) or reject host payout requests, and re-check transfers',
   'referrals.read': 'See referrals, rewards, the referral funnel and program settings, and export referrals',
   'referrals.manage': 'Approve (credits coins) or reject held referrals, and change referral program settings',
+  'marketing.read': 'See marketing campaigns, their links, QR codes, results and expenses, and export campaign sign-ups',
+  'marketing.manage': 'Create, change, activate, pause and archive marketing campaigns (their rewards credit coins), and record expenses',
   'invoices.read': "See customers' coin-purchase invoices and download their PDFs (downloads are audited)",
   'reports.view': 'See report moderation (needs a backend update)',
 };
