@@ -2,6 +2,7 @@ import { http, HttpResponse, type DefaultBodyType, type StrictRequest } from 'ms
 import { hasPermission, type Permission } from '@/auth/permissions';
 import type { MockDb } from './db';
 import { mockPanPdf, samplePdf } from './data';
+import { campaignHandlers } from './campaigns';
 
 const A = '*/api/v1/admin';
 
@@ -83,10 +84,14 @@ export function createHandlers(db: MockDb) {
     if (flagged) rows = rows.filter((x) => x.flagged === (flagged === 'true'));
     const source = p.get('source');
     if (source) rows = rows.filter((x) => x.attribution_source === source);
+    const kind = p.get('kind');
+    if (kind) rows = rows.filter((x) => x.kind === kind);
+    const campaignId = p.get('campaign_id');
+    if (campaignId) rows = rows.filter((x) => x.campaign_id === campaignId);
     const q = p.get('search')?.trim().toLowerCase();
     if (q) {
       rows = rows.filter((x) =>
-        [x.id, x.referral_code, x.referrer.user_id, x.referred.user_id, x.referrer.name, x.referrer.email, x.referred.name, x.referred.email].some((v) => v?.toLowerCase().includes(q)),
+        [x.id, x.referral_code, x.referrer?.user_id, x.referred.user_id, x.referrer?.name, x.referrer?.email, x.referred.name, x.referred.email].some((v) => v?.toLowerCase().includes(q)),
       );
     }
     const sort = (p.get('sort_by') ?? 'created_at') as 'created_at' | 'qualified_at' | 'rewarded_at';
@@ -128,6 +133,8 @@ export function createHandlers(db: MockDb) {
   }
 
   return [
+    ...campaignHandlers(db.marketingCampaigns, () => db.referrals, () => db.users.map((u) => ({ user_id: u.id, name: u.name, email: u.email })), auth, audit),
+
     // ---- auth
     http.post(`${A}/auth/login`, async ({ request }) => {
       const body = (await request.json()) as { email?: string; password?: string };
@@ -482,6 +489,8 @@ export function createHandlers(db: MockDb) {
       }
       const top = new Map<string, { user_id: string; name: string | null; referrals: number; rewarded: number; coins_earned: number }>();
       for (const x of rows) {
+        // Organic only, like the backend: a campaign beneficiary is not a "top referrer".
+        if (x.kind !== 'organic' || !x.referrer) continue;
         const t = top.get(x.referrer.user_id) ?? { user_id: x.referrer.user_id, name: x.referrer.name, referrals: 0, rewarded: 0, coins_earned: 0 };
         t.referrals += 1;
         if (x.status === 'rewarded') t.rewarded += 1;
@@ -506,7 +515,7 @@ export function createHandlers(db: MockDb) {
       if (r.error) return r.error;
       const rows = filterReferrals(new URL(request.url));
       audit(r.admin.id, 'referrals.export', 'referral', null, null, { rows: rows.length });
-      const csv = ['id,referral_code,status,referrer_email,referred_email,flagged', ...rows.map((x) => [x.id, x.referral_code, x.status, x.referrer.email, x.referred.email, x.flagged].join(','))].join('\n');
+      const csv = ['id,referral_code,status,referrer_email,referred_email,flagged', ...rows.map((x) => [x.id, x.referral_code, x.status, x.referrer?.email ?? '', x.referred.email, x.flagged].join(','))].join('\n');
       return new HttpResponse(csv, { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="emotalker-referrals.csv"' } });
     }),
     http.get(`${A}/referrals`, ({ request }) => {
@@ -532,12 +541,17 @@ export function createHandlers(db: MockDb) {
       if (ref.status !== 'qualified') return detail(409, 'This referral is not awaiting approval.');
       const now = new Date().toISOString();
       const s = db.referralSettings;
+      // Campaign referrals pay the amounts fixed at sign-up; organic ones use the live settings.
+      const referrerCoins = ref.kind === 'campaign' ? (ref.snapshot_referrer_coins ?? 0) : s.referrer_reward_coins;
+      const referredCoins = ref.kind === 'campaign' ? (ref.snapshot_friend_coins ?? 0) : s.referred_user_reward_coins;
+      const credit = (user_id: string, reward_type: 'referrer' | 'referred', coins: number) =>
+        ({ user_id, reward_type, coins, status: 'credited' as const, wallet_transaction_id: crypto.randomUUID(), created_at: now });
       Object.assign(ref, {
         status: 'rewarded', rewarded_at: now, reviewed_at: now, reviewed_by_admin_id: r.admin.id,
-        referrer_coins: s.referrer_reward_coins, referred_coins: s.referred_user_reward_coins,
+        referrer_coins: ref.referrer && referrerCoins > 0 ? referrerCoins : 0, referred_coins: referredCoins,
         rewards: [
-          { user_id: ref.referrer.user_id, reward_type: 'referrer', coins: s.referrer_reward_coins, status: 'credited', wallet_transaction_id: crypto.randomUUID(), created_at: now },
-          { user_id: ref.referred.user_id, reward_type: 'referred', coins: s.referred_user_reward_coins, status: 'credited', wallet_transaction_id: crypto.randomUUID(), created_at: now },
+          ...(ref.referrer && referrerCoins > 0 ? [credit(ref.referrer.user_id, 'referrer', referrerCoins)] : []),
+          ...(referredCoins > 0 ? [credit(ref.referred.user_id, 'referred', referredCoins)] : []),
         ],
       });
       audit(r.admin.id, 'referrals.approve', 'referral', ref.id, { status: 'qualified' }, { status: 'rewarded' });

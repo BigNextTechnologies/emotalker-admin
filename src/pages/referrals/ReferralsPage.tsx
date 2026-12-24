@@ -12,6 +12,8 @@ import {
   type ReferralListQuery,
   type ReferralSort,
 } from '@/api/referrals';
+import { Link } from 'react-router-dom';
+import { Can } from '@/auth/Can';
 import { useCan } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -64,7 +66,12 @@ const columns: ColumnDef<Referral, unknown>[] = [
     cell: ({ row }) => (
       <div className="min-w-0">
         <p className="font-bold">
-          {row.original.referrer.name || 'No name'} <span className="text-mute">→</span> {row.original.referred.name || 'No name'}
+          {row.original.kind === 'campaign' ? (
+            <span className="text-lilac">{row.original.campaign_name || 'Campaign'}</span>
+          ) : (
+            row.original.referrer?.name || 'No name'
+          )}{' '}
+          <span className="text-mute">→</span> {row.original.referred.name || 'No name'}
         </p>
         <p className="truncate text-xs text-soft">
           <span className="font-mono">{row.original.referral_code}</span> · {sourceLabel(row.original.attribution_source)}
@@ -100,7 +107,7 @@ function useListQuery(tab: Tab): ReferralListQuery {
   const [f] = useUrlState(urlSchema);
   const common = { page: f.page, limit: f.limit, sort_by: f.sort, sort_order: 'desc' as const, search: f.search };
   if (tab === 'review') return { ...common, ...HELD };
-  return { ...common, status: f.status, flagged: f.flag === undefined ? undefined : f.flag === 'flagged', source: f.source };
+  return { ...common, kind: 'organic', status: f.status, flagged: f.flag === undefined ? undefined : f.flag === 'flagged', source: f.source };
 }
 
 function ReferralTable({ tab, onOpen }: { tab: Tab; onOpen: (r: Referral) => void }) {
@@ -111,7 +118,7 @@ function ReferralTable({ tab, onOpen }: { tab: Tab; onOpen: (r: Referral) => voi
   return (
     <Card>
       <DataTable
-        caption={tab === 'review' ? 'Referrals held for review' : 'Referrals'}
+        caption={tab === 'review' ? 'Referrals held for review' : 'Organic referrals'}
         columns={columns}
         data={d?.items}
         isLoading={q.isLoading}
@@ -119,7 +126,11 @@ function ReferralTable({ tab, onOpen }: { tab: Tab; onOpen: (r: Referral) => voi
         onRetry={() => q.refetch()}
         getRowId={(r) => r.id}
         onRowClick={onOpen}
-        rowLabel={(r) => `Open referral of ${r.referred.name || r.referred.email || 'a friend'} by ${r.referrer.name || r.referrer.email || 'a user'}`}
+        rowLabel={(r) =>
+          `Open referral of ${r.referred.name || r.referred.email || 'a friend'} by ${
+            r.kind === 'campaign' ? r.campaign_name || 'a campaign' : r.referrer?.name || r.referrer?.email || 'a user'
+          }`
+        }
         empty={
           tab === 'review' ? (
             <EmptyState title="Nothing to review" hint="Referrals that qualify but trip a fraud check wait here for an approve or reject." />
@@ -276,9 +287,9 @@ export function ReferralsPage() {
             To review
             {!!heldCount && <span className="ml-1.5 rounded-pill bg-marigold/20 px-1.5 text-xs font-bold text-marigold">{formatNumber(heldCount)}</span>}
           </TabsTrigger>
-          <TabsTrigger value="all">All referrals</TabsTrigger>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="all">Organic referrals</TabsTrigger>
+          <TabsTrigger value="overview">Referral overview</TabsTrigger>
+          <TabsTrigger value="settings">Referral settings</TabsTrigger>
         </TabsList>
         <TabsContent value="review">
           <div className="mb-4 max-w-md">
@@ -287,6 +298,15 @@ export function ReferralsPage() {
           <ReferralTable tab="review" onOpen={(r) => setOpen(r.id)} />
         </TabsContent>
         <TabsContent value="all">
+          <Can permission="marketing.read">
+            <p className="mb-3 text-sm text-soft">
+              Friends' referrals only. Referrals from QR codes, influencers and other campaigns are under{' '}
+              <Link to="/campaigns" className="font-bold text-rose hover:underline">
+                Marketing campaigns
+              </Link>
+              .
+            </p>
+          </Can>
           <Filters />
           <ReferralTable tab="all" onOpen={(r) => setOpen(r.id)} />
         </TabsContent>
@@ -299,7 +319,8 @@ export function ReferralsPage() {
       </Tabs>
       {open && <ReferralSheet referralId={open} onClose={() => setOpen(null)} />}
       <p className="mt-6 text-xs text-mute">
-        How it works: a friend signs up with a referral code or link, then qualifies by doing what Settings asks. Clean referrals are rewarded automatically; ones
+        How it works: a friend signs up with a referral code or link, then qualifies by doing what Referral settings asks. To review also lists held referrals from
+        marketing campaigns, which have their own rewards and rules (see Marketing campaigns). Clean referrals are rewarded automatically; ones
         that trip a fraud check wait in To review. Approving credits both people’s coins once; rejecting means nobody is paid. Every approval, rejection, settings
         change and export is recorded in the audit log.
       </p>
