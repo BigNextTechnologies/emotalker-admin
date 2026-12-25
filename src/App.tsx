@@ -25,6 +25,7 @@ const CampaignsPage = lazy(() => import('@/pages/campaigns/CampaignsPage').then(
 const CampaignNewPage = lazy(() => import('@/pages/campaigns/CampaignsPage').then((m) => ({ default: m.CampaignNewPage })));
 const CampaignDetailPage = lazy(() => import('@/pages/campaigns/CampaignDetailPage').then((m) => ({ default: m.CampaignDetailPage })));
 const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage').then((m) => ({ default: m.InvoicesPage })));
+const CallLogsPage = lazy(() => import('@/pages/calls/CallLogsPage').then((m) => ({ default: m.CallLogsPage })));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
 const lazyEl = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -63,6 +64,7 @@ export function buildRoutes(queryClient: QueryClient): RouteObject[] {
             { index: true, element: <OverviewPage /> },
             { path: 'users', element: <RequirePermission anyOf={['users.read']}><UsersListPage /></RequirePermission> },
             { path: 'users/:id', element: <RequirePermission anyOf={['users.read']}><UserDetailPage /></RequirePermission> },
+            { path: 'calls/:callId/logs', element: <RequirePermission anyOf={['call_logs.read']}>{lazyEl(<CallLogsPage />)}</RequirePermission> },
             { path: 'admins', element: <RequirePermission anyOf={['admins.read']}><AdminsPage /></RequirePermission> },
             { path: 'audit-logs', element: <RequirePermission anyOf={['audit_logs.read']}><AuditLogsPage /></RequirePermission> },
             { path: 'offers', element: <RequirePermission anyOf={['offers.read', 'offers.manage']}>{lazyEl(<OffersPage />)}</RequirePermission> },

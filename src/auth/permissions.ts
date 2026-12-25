@@ -33,6 +33,7 @@ export const BACKEND_PERMISSIONS = [
   'marketing.read',
   'marketing.manage',
   'invoices.read',
+  'call_logs.read',
 ] as const;
 
 /**
@@ -68,9 +69,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'marketing.read',
     'marketing.manage',
     'invoices.read',
+    'call_logs.read',
   ],
   admin: [],
-  support: ['users.block'],
+  support: ['users.block', 'call_logs.read'],
   finance: ['wallets.adjust', 'offers.read', 'payouts.read', 'payouts.manage', 'referrals.read', 'marketing.read', 'invoices.read'],
 };
 
@@ -128,5 +130,6 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'marketing.read': 'See marketing campaigns, their links, QR codes, results and expenses, and export campaign sign-ups',
   'marketing.manage': 'Create, change, activate, pause and archive marketing campaigns (their rewards credit coins), and record expenses',
   'invoices.read': "See customers' coin-purchase invoices and download their PDFs (downloads are audited)",
+  'call_logs.read': "Read the step-by-step logs both phones recorded during a call, including permission status and connection errors",
   'reports.view': 'See report moderation (needs a backend update)',
 };

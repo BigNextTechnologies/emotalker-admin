@@ -3,6 +3,7 @@ import { hasPermission, type Permission } from '@/auth/permissions';
 import type { MockDb } from './db';
 import { mockPanPdf, samplePdf } from './data';
 import { campaignHandlers } from './campaigns';
+import { seedCallDiagnostics } from './callDiagnostics';
 
 const A = '*/api/v1/admin';
 
@@ -244,6 +245,11 @@ export function createHandlers(db: MockDb) {
       if (r.error) return r.error;
       const p = new URL(request.url).searchParams;
       return HttpResponse.json({ success: true, message: 'ok', data: paginate(db.calls(String(params.id)), Number(p.get('page') ?? 1), Number(p.get('limit') ?? 20)) });
+    }),
+    http.get(`${A}/calls/:callId/diagnostics`, ({ request, params }) => {
+      const r = auth(request, 'call_logs.read');
+      if (r.error) return r.error;
+      return HttpResponse.json({ success: true, message: 'ok', data: seedCallDiagnostics(String(params.callId), 'b0000000-0000-4000-8000-000000000002') });
     }),
     http.get(`${A}/users/:id/transactions`, ({ request }) => {
       const r = auth(request, 'users.read');

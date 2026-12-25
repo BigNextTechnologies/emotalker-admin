@@ -81,6 +81,8 @@ export function seedCalls(userId: string, n = 12): Schemas['AdminUserCallItem'][
     ended_at: iso(i, 19),
     created_at: iso(i, 18),
     end_reason: i % 5 === 4 ? 'no_answer' : 'caller_hangup',
+    diagnostic_line_count: i === 0 ? 6 : 0,
+    diagnostic_error_count: i === 0 ? 1 : 0,
   }));
 }
 
