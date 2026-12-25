@@ -2285,6 +2285,85 @@
         }
       }
     },
+    "/api/v1/admin/calls/{call_id}/diagnostics": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Call Diagnostic Logs (Both Phones)",
+        "description": "Returns every diagnostic line the caller's and the host's apps uploaded for this call, in time order, with one session per phone (platform, OS, app version, device, line and error counts). Times come from each phone's clock. Requires call_logs.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_call_diagnostics_api_v1_admin_calls__call_id__diagnostics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the call.",
+              "title": "Call Id"
+            },
+            "description": "UUID of the call."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCallDiagnosticsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing call_logs.read."
+          },
+          "404": {
+            "description": "Call not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
     "/api/v1/hosts/me/presence/ws-ticket": {
       "post": {
         "tags": [
@@ -2928,11 +3007,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Number of tickets per page (1–100).",
+              "description": "Number of tickets per page (1\u2013100).",
               "default": 20,
               "title": "Limit"
             },
-            "description": "Number of tickets per page (1–100)."
+            "description": "Number of tickets per page (1\u2013100)."
           },
           {
             "name": "Accept-Language",
@@ -2996,7 +3075,7 @@
           "Support"
         ],
         "summary": "Create Support Ticket",
-        "description": "Creates a support ticket for the authenticated active user. The subject must be a supported ticket subject; the message is trimmed and must contain 1–10,000 non-whitespace characters.\n\nAuthentication: Bearer access token required.",
+        "description": "Creates a support ticket for the authenticated active user. The subject must be a supported ticket subject; the message is trimmed and must contain 1\u201310,000 non-whitespace characters.\n\nAuthentication: Bearer access token required.",
         "operationId": "create_support_ticket_api_v1_support_tickets_post",
         "security": [
           {
@@ -3397,11 +3476,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Maximum number of profiles to return (1–100).",
+              "description": "Maximum number of profiles to return (1\u2013100).",
               "default": 20,
               "title": "Limit"
             },
-            "description": "Maximum number of profiles to return (1–100)."
+            "description": "Maximum number of profiles to return (1\u2013100)."
           },
           {
             "name": "offset",
@@ -3650,7 +3729,7 @@
           "Calls"
         ],
         "summary": "Rate a Host After a Call",
-        "description": "Saves one 1–5 star rating and optional review from the authenticated caller after a connected audio/video call has ended. The caller and host come from stored call ownership. Incomplete, failed, missed, rejected, cancelled and previously rated calls are rejected. Requires a Bearer access token.",
+        "description": "Saves one 1\u20135 star rating and optional review from the authenticated caller after a connected audio/video call has ended. The caller and host come from stored call ownership. Incomplete, failed, missed, rejected, cancelled and previously rated calls are rejected. Requires a Bearer access token.",
         "operationId": "rate_call_api_v1_calls__call_id__rating_post",
         "security": [
           {
@@ -4691,6 +4770,93 @@
         }
       }
     },
+    "/api/v1/calls/{call_id}/diagnostics": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Upload Call Diagnostic Logs",
+        "description": "Stores diagnostic log lines recorded by the authenticated participant's app for this call: permission results, connection steps, media errors and app lifecycle. Only the caller or the host of the call may upload, within the upload window after the call started. Lines are deduplicated by session_id and seq, so a retried upload is safe. Messages are redacted again on the server. Requires a Bearer access token.",
+        "operationId": "upload_call_diagnostics_api_v1_calls__call_id__diagnostics_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the call the lines belong to.",
+              "title": "Call Id"
+            },
+            "description": "UUID of the call the lines belong to."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiagnosticUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticUploadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "The user is not a participant of this call."
+          },
+          "404": {
+            "description": "Call not found."
+          },
+          "409": {
+            "description": "The call is too old to accept logs."
+          },
+          "422": {
+            "description": "Invalid body."
+          },
+          "503": {
+            "description": "Log storage unavailable."
+          }
+        }
+      }
+    },
     "/api/v1/hosts/me/calls/incoming": {
       "get": {
         "tags": [
@@ -4864,11 +5030,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Offers per page (1–100).",
+              "description": "Offers per page (1\u2013100).",
               "default": 20,
               "title": "Limit"
             },
-            "description": "Offers per page (1–100)."
+            "description": "Offers per page (1\u2013100)."
           },
           {
             "name": "status",
@@ -5024,7 +5190,7 @@
           "Wallet Offers"
         ],
         "summary": "Track Offer View",
-        "description": "Records the first impression of an open offer (`active` → `viewed`). Safe to repeat.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "description": "Records the first impression of an open offer (`active` \u2192 `viewed`). Safe to repeat.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
         "operationId": "offer_mark_viewed_api_v1_wallet_offers__offer_id__view_post",
         "security": [
           {
@@ -5457,11 +5623,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
-              "description": "Maximum transactions per page (1–100).",
+              "description": "Maximum transactions per page (1\u2013100).",
               "default": 20,
               "title": "Limit"
             },
-            "description": "Maximum transactions per page (1–100)."
+            "description": "Maximum transactions per page (1\u2013100)."
           },
           {
             "name": "Accept-Language",
@@ -18215,6 +18381,180 @@
         ],
         "title": "AdminBankVerificationUser"
       },
+      "AdminCallDiagnosticsData": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Call Id"
+          },
+          "call_type": {
+            "type": "string",
+            "title": "Call Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "connected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/AdminDiagnosticParty"
+          },
+          "host": {
+            "$ref": "#/components/schemas/AdminDiagnosticParty"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDiagnosticSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDiagnosticLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "call_type",
+          "status",
+          "end_reason",
+          "created_at",
+          "connected_at",
+          "ended_at",
+          "caller",
+          "host",
+          "sessions",
+          "lines",
+          "truncated"
+        ],
+        "title": "AdminCallDiagnosticsData"
+      },
+      "AdminCallDiagnosticsResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Call diagnostics retrieved successfully"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminCallDiagnosticsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AdminCallDiagnosticsResponse",
+        "examples": [
+          {
+            "data": {
+              "call_id": "22222222-2222-4222-8222-222222222222",
+              "call_type": "video",
+              "caller": {
+                "email": "asha@example.com",
+                "name": "Asha",
+                "user_id": "33333333-3333-4333-8333-333333333333"
+              },
+              "connected_at": "2026-12-25T09:30:05Z",
+              "created_at": "2026-12-25T09:29:50Z",
+              "end_reason": "user_ended",
+              "ended_at": "2026-12-25T09:31:10Z",
+              "host": {
+                "email": "nikhil@example.com",
+                "name": "Nikhil",
+                "user_id": "44444444-4444-4444-8444-444444444444"
+              },
+              "lines": [
+                {
+                  "category": "media",
+                  "id": "66666666-6666-4666-8666-666666666666",
+                  "level": "error",
+                  "logged_at": "2026-12-25T09:30:06Z",
+                  "message": "Microphone publish failed: AudioSessionException",
+                  "received_at": "2026-12-25T09:30:08Z",
+                  "role": "host",
+                  "seq": 7,
+                  "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10"
+                }
+              ],
+              "sessions": [
+                {
+                  "app_version": "1.0.0+80",
+                  "device_model": "samsung SM-A546E",
+                  "error_count": 1,
+                  "first_logged_at": "2026-12-25T09:30:00Z",
+                  "last_logged_at": "2026-12-25T09:30:09Z",
+                  "line_count": 24,
+                  "os_version": "Android 14 (API 34)",
+                  "platform": "android",
+                  "role": "host",
+                  "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10",
+                  "user_id": "44444444-4444-4444-8444-444444444444",
+                  "warning_count": 0
+                }
+              ],
+              "status": "ended",
+              "truncated": false
+            },
+            "message": "Call diagnostics retrieved successfully",
+            "success": true
+          }
+        ]
+      },
       "AdminCreate": {
         "properties": {
           "email": {
@@ -18258,6 +18598,214 @@
             "role": "support"
           }
         ]
+      },
+      "AdminDiagnosticLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Logged At"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "role",
+          "seq",
+          "level",
+          "category",
+          "message",
+          "details",
+          "logged_at",
+          "received_at"
+        ],
+        "title": "AdminDiagnosticLine"
+      },
+      "AdminDiagnosticParty": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "email"
+        ],
+        "title": "AdminDiagnosticParty"
+      },
+      "AdminDiagnosticSession": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os Version"
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          },
+          "device_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Model"
+          },
+          "first_logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Logged At"
+          },
+          "last_logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Logged At"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "warning_count": {
+            "type": "integer",
+            "title": "Warning Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "role",
+          "user_id",
+          "platform",
+          "os_version",
+          "app_version",
+          "device_model",
+          "first_logged_at",
+          "last_logged_at",
+          "line_count",
+          "error_count",
+          "warning_count"
+        ],
+        "title": "AdminDiagnosticSession"
       },
       "AdminInvoiceDetail": {
         "properties": {
@@ -21225,6 +21773,18 @@
               }
             ],
             "title": "End Reason"
+          },
+          "diagnostic_line_count": {
+            "type": "integer",
+            "title": "Diagnostic Line Count",
+            "description": "Diagnostic log lines uploaded by both phones.",
+            "default": 0
+          },
+          "diagnostic_error_count": {
+            "type": "integer",
+            "title": "Diagnostic Error Count",
+            "description": "Error lines among them.",
+            "default": 0
           }
         },
         "type": "object",
@@ -26508,6 +27068,216 @@
         ],
         "title": "Data"
       },
+      "DiagnosticLine": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Seq",
+            "description": "Line number within the session, from 0."
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Level",
+            "description": "Severity.",
+            "default": "info"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Category",
+            "description": "Area, e.g. permission, media, livekit, status, lifecycle, device.",
+            "default": "call"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message",
+            "description": "What happened; trimmed to 4000 characters."
+          },
+          "logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Logged At",
+            "description": "When the phone recorded it, with timezone."
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "Optional structured data."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seq",
+          "message",
+          "logged_at"
+        ],
+        "title": "DiagnosticLine"
+      },
+      "DiagnosticUploadData": {
+        "properties": {
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "duplicates",
+          "dropped"
+        ],
+        "title": "DiagnosticUploadData"
+      },
+      "DiagnosticUploadRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id",
+            "description": "One call screen on this phone; stays the same across uploads."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "other"
+            ],
+            "title": "Platform",
+            "description": "Phone platform."
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os Version",
+            "description": "Operating system version."
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version",
+            "description": "App version and build."
+          },
+          "device_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Model",
+            "description": "Phone maker and model."
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosticLine"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Lines",
+            "description": "Up to 200 log lines."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "platform",
+          "lines"
+        ],
+        "title": "DiagnosticUploadRequest",
+        "examples": [
+          {
+            "app_version": "1.0.0+80",
+            "device_model": "samsung SM-A546E",
+            "lines": [
+              {
+                "category": "permission",
+                "level": "info",
+                "logged_at": "2026-12-25T09:30:00.120Z",
+                "message": "Permissions: microphone=granted, camera=denied",
+                "seq": 0
+              }
+            ],
+            "os_version": "Android 14 (API 34)",
+            "platform": "android",
+            "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10"
+          }
+        ]
+      },
+      "DiagnosticUploadResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/DiagnosticUploadData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DiagnosticUploadResponse",
+        "examples": [
+          {
+            "data": {
+              "accepted": 12,
+              "dropped": 0,
+              "duplicates": 0
+            },
+            "success": true
+          }
+        ]
+      },
       "DigiLockerDocumentResponse": {
         "properties": {
           "success": {
@@ -29452,7 +30222,7 @@
               {
                 "code": "ml",
                 "name": "Malayalam",
-                "native_name": "മലയാളം"
+                "native_name": "\u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d02"
               }
             ],
             "message": "Languages retrieved successfully",

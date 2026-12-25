@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRight, Phone, Video } from 'lucide-react';
+import { ArrowRight, FileText, Phone, Video } from 'lucide-react';
 import { getUserCalls, getUserTransactions, type UserCall, type UserTransaction } from '@/api/users';
 import { DataTable } from '@/components/common/DataTable';
 import { Pagination } from '@/components/common/Pagination';
@@ -16,7 +16,22 @@ import { features } from '@/config/features';
 import { useCan } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
 
-const callColumns = (userId: string): ColumnDef<UserCall, unknown>[] => [
+function CallLogsCell({ call, userId }: { call: UserCall; userId: string }) {
+  if (call.diagnostic_line_count === 0) return <span className="text-mute">—</span>;
+  return (
+    <Link
+      to={`/calls/${call.id}/logs?user=${userId}`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-lagoon hover:underline"
+      aria-label={`Open call logs (${call.diagnostic_line_count} lines)`}
+    >
+      <FileText className="size-4" aria-hidden />
+      {formatNumber(call.diagnostic_line_count)} lines
+      {call.diagnostic_error_count > 0 && <Pill tone="rose">{formatNumber(call.diagnostic_error_count)} errors</Pill>}
+    </Link>
+  );
+}
+
+const callColumns = (userId: string, canReadLogs = false): ColumnDef<UserCall, unknown>[] => [
   {
     id: 'type',
     header: 'Type',
@@ -40,6 +55,9 @@ const callColumns = (userId: string): ColumnDef<UserCall, unknown>[] => [
   { id: 'started', header: 'Started', cell: ({ row }) => <ExactTime value={row.original.started_at ?? row.original.created_at} /> },
   { id: 'ended', header: 'Ended', cell: ({ row }) => <ExactTime value={row.original.ended_at} /> },
   { id: 'reason', header: 'End reason', cell: ({ row }) => humanize(row.original.end_reason) },
+  ...(canReadLogs
+    ? [{ id: 'logs', header: 'Call logs', cell: ({ row }) => <CallLogsCell call={row.original} userId={userId} /> } satisfies ColumnDef<UserCall, unknown>]
+    : []),
 ];
 
 const txColumns: ColumnDef<UserTransaction, unknown>[] = [
@@ -76,6 +94,7 @@ const txColumns: ColumnDef<UserTransaction, unknown>[] = [
 ];
 
 export function UserCallsTab({ userId }: { userId: string }) {
+  const canReadLogs = useCan('call_logs.read');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const q = useQuery({
@@ -88,7 +107,7 @@ export function UserCallsTab({ userId }: { userId: string }) {
     <>
       <DataTable
         caption="Calls"
-        columns={callColumns(userId)}
+        columns={callColumns(userId, canReadLogs)}
         data={d?.items}
         isLoading={q.isLoading}
         error={q.error}

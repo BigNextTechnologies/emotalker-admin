@@ -436,6 +436,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/calls/{call_id}/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call Diagnostic Logs (Both Phones)
+         * @description Returns every diagnostic line the caller's and the host's apps uploaded for this call, in time order, with one session per phone (platform, OS, app version, device, line and error counts). Times come from each phone's clock. Requires call_logs.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_call_diagnostics_api_v1_admin_calls__call_id__diagnostics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts/me/presence/ws-ticket": {
         parameters: {
             query?: never;
@@ -1032,6 +1056,26 @@ export interface paths {
          *     Authentication: Bearer access token required.
          */
         post: operations["generate_call_token_api_v1_calls__call_id__token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Call Diagnostic Logs
+         * @description Stores diagnostic log lines recorded by the authenticated participant's app for this call: permission results, connection steps, media errors and app lifecycle. Only the caller or the host of the call may upload, within the upload window after the call started. Lines are deduplicated by session_id and seq, so a retried upload is safe. Messages are redacted again on the server. Requires a Bearer access token.
+         */
+        post: operations["upload_call_diagnostics_api_v1_calls__call_id__diagnostics_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4375,6 +4419,106 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** AdminCallDiagnosticsData */
+        AdminCallDiagnosticsData: {
+            /**
+             * Call Id
+             * Format: uuid
+             */
+            call_id: string;
+            /** Call Type */
+            call_type: string;
+            /** Status */
+            status: string;
+            /** End Reason */
+            end_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Connected At */
+            connected_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            caller: components["schemas"]["AdminDiagnosticParty"];
+            host: components["schemas"]["AdminDiagnosticParty"];
+            /** Sessions */
+            sessions: components["schemas"]["AdminDiagnosticSession"][];
+            /** Lines */
+            lines: components["schemas"]["AdminDiagnosticLine"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * AdminCallDiagnosticsResponse
+         * @example {
+         *       "data": {
+         *         "call_id": "22222222-2222-4222-8222-222222222222",
+         *         "call_type": "video",
+         *         "caller": {
+         *           "email": "asha@example.com",
+         *           "name": "Asha",
+         *           "user_id": "33333333-3333-4333-8333-333333333333"
+         *         },
+         *         "connected_at": "2026-12-25T09:30:05Z",
+         *         "created_at": "2026-12-25T09:29:50Z",
+         *         "end_reason": "user_ended",
+         *         "ended_at": "2026-12-25T09:31:10Z",
+         *         "host": {
+         *           "email": "nikhil@example.com",
+         *           "name": "Nikhil",
+         *           "user_id": "44444444-4444-4444-8444-444444444444"
+         *         },
+         *         "lines": [
+         *           {
+         *             "category": "media",
+         *             "id": "66666666-6666-4666-8666-666666666666",
+         *             "level": "error",
+         *             "logged_at": "2026-12-25T09:30:06Z",
+         *             "message": "Microphone publish failed: AudioSessionException",
+         *             "received_at": "2026-12-25T09:30:08Z",
+         *             "role": "host",
+         *             "seq": 7,
+         *             "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10"
+         *           }
+         *         ],
+         *         "sessions": [
+         *           {
+         *             "app_version": "1.0.0+80",
+         *             "device_model": "samsung SM-A546E",
+         *             "error_count": 1,
+         *             "first_logged_at": "2026-12-25T09:30:00Z",
+         *             "last_logged_at": "2026-12-25T09:30:09Z",
+         *             "line_count": 24,
+         *             "os_version": "Android 14 (API 34)",
+         *             "platform": "android",
+         *             "role": "host",
+         *             "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10",
+         *             "user_id": "44444444-4444-4444-8444-444444444444",
+         *             "warning_count": 0
+         *           }
+         *         ],
+         *         "status": "ended",
+         *         "truncated": false
+         *       },
+         *       "message": "Call diagnostics retrieved successfully",
+         *       "success": true
+         *     }
+         */
+        AdminCallDiagnosticsResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Call diagnostics retrieved successfully
+             */
+            message: string;
+            data: components["schemas"]["AdminCallDiagnosticsData"];
+        };
         /**
          * AdminCreate
          * @example {
@@ -4406,6 +4550,91 @@ export interface components {
              * @description Role: super_admin, admin, support, or finance.
              */
             role: string;
+        };
+        /** AdminDiagnosticLine */
+        AdminDiagnosticLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Role */
+            role: string;
+            /** Seq */
+            seq: number;
+            /** Level */
+            level: string;
+            /** Category */
+            category: string;
+            /** Message */
+            message: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Logged At
+             * Format: date-time
+             */
+            logged_at: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+        };
+        /** AdminDiagnosticParty */
+        AdminDiagnosticParty: {
+            /** User Id */
+            user_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+        };
+        /** AdminDiagnosticSession */
+        AdminDiagnosticSession: {
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Role */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Platform */
+            platform: string;
+            /** Os Version */
+            os_version: string | null;
+            /** App Version */
+            app_version: string | null;
+            /** Device Model */
+            device_model: string | null;
+            /**
+             * First Logged At
+             * Format: date-time
+             */
+            first_logged_at: string;
+            /**
+             * Last Logged At
+             * Format: date-time
+             */
+            last_logged_at: string;
+            /** Line Count */
+            line_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Warning Count */
+            warning_count: number;
         };
         /** AdminInvoiceDetail */
         AdminInvoiceDetail: {
@@ -5740,6 +5969,18 @@ export interface components {
             created_at: string;
             /** End Reason */
             end_reason: string | null;
+            /**
+             * Diagnostic Line Count
+             * @description Diagnostic log lines uploaded by both phones.
+             * @default 0
+             */
+            diagnostic_line_count: number;
+            /**
+             * Diagnostic Error Count
+             * @description Error lines among them.
+             * @default 0
+             */
+            diagnostic_error_count: number;
         };
         /** AdminUserCallPage */
         AdminUserCallPage: {
@@ -8472,6 +8713,126 @@ export interface components {
              * @description Whether calls can now ring this account's phones while the app is closed.
              */
             can_ring: boolean;
+        };
+        /** DiagnosticLine */
+        DiagnosticLine: {
+            /**
+             * Seq
+             * @description Line number within the session, from 0.
+             */
+            seq: number;
+            /**
+             * Level
+             * @description Severity.
+             * @default info
+             * @enum {string}
+             */
+            level: "debug" | "info" | "warning" | "error";
+            /**
+             * Category
+             * @description Area, e.g. permission, media, livekit, status, lifecycle, device.
+             * @default call
+             */
+            category: string;
+            /**
+             * Message
+             * @description What happened; trimmed to 4000 characters.
+             */
+            message: string;
+            /**
+             * Logged At
+             * Format: date-time
+             * @description When the phone recorded it, with timezone.
+             */
+            logged_at: string;
+            /**
+             * Details
+             * @description Optional structured data.
+             */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** DiagnosticUploadData */
+        DiagnosticUploadData: {
+            /** Accepted */
+            accepted: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Dropped */
+            dropped: number;
+        };
+        /**
+         * DiagnosticUploadRequest
+         * @example {
+         *       "app_version": "1.0.0+80",
+         *       "device_model": "samsung SM-A546E",
+         *       "lines": [
+         *         {
+         *           "category": "permission",
+         *           "level": "info",
+         *           "logged_at": "2026-12-25T09:30:00.120Z",
+         *           "message": "Permissions: microphone=granted, camera=denied",
+         *           "seq": 0
+         *         }
+         *       ],
+         *       "os_version": "Android 14 (API 34)",
+         *       "platform": "android",
+         *       "session_id": "5b0c3a0e-8a1d-4c55-9a8e-0f2f8f3a9d10"
+         *     }
+         */
+        DiagnosticUploadRequest: {
+            /**
+             * Session Id
+             * Format: uuid
+             * @description One call screen on this phone; stays the same across uploads.
+             */
+            session_id: string;
+            /**
+             * Platform
+             * @description Phone platform.
+             * @enum {string}
+             */
+            platform: "android" | "ios" | "other";
+            /**
+             * Os Version
+             * @description Operating system version.
+             */
+            os_version?: string | null;
+            /**
+             * App Version
+             * @description App version and build.
+             */
+            app_version?: string | null;
+            /**
+             * Device Model
+             * @description Phone maker and model.
+             */
+            device_model?: string | null;
+            /**
+             * Lines
+             * @description Up to 200 log lines.
+             */
+            lines: components["schemas"]["DiagnosticLine"][];
+        };
+        /**
+         * DiagnosticUploadResponse
+         * @example {
+         *       "data": {
+         *         "accepted": 12,
+         *         "dropped": 0,
+         *         "duplicates": 0
+         *       },
+         *       "success": true
+         *     }
+         */
+        DiagnosticUploadResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["DiagnosticUploadData"];
         };
         /**
          * DigiLockerDocumentResponse
@@ -15653,6 +16014,65 @@ export interface operations {
             };
         };
     };
+    get_call_diagnostics_api_v1_admin_calls__call_id__diagnostics_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the call. */
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCallDiagnosticsResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing call_logs.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Call not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_host_websocket_ticket_api_v1_hosts_me_presence_ws_ticket_post: {
         parameters: {
             query?: never;
@@ -17276,6 +17696,81 @@ export interface operations {
                 };
             };
             /** @description LiveKit token service is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_call_diagnostics_api_v1_calls__call_id__diagnostics_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the call the lines belong to. */
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticUploadResponse"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user is not a participant of this call. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Call not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The call is too old to accept logs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Log storage unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
