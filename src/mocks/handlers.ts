@@ -4,6 +4,7 @@ import type { MockDb } from './db';
 import { mockPanPdf, samplePdf } from './data';
 import { campaignHandlers } from './campaigns';
 import { seedCallDiagnostics } from './callDiagnostics';
+import { notificationHandlers } from './notifications';
 
 const A = '*/api/v1/admin';
 
@@ -134,6 +135,7 @@ export function createHandlers(db: MockDb) {
   }
 
   return [
+    ...notificationHandlers(A, auth),
     ...campaignHandlers(db.marketingCampaigns, () => db.referrals, () => db.users.map((u) => ({ user_id: u.id, name: u.name, email: u.email })), auth, audit),
 
     // ---- auth

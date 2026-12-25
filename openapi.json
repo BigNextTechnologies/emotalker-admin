@@ -2364,6 +2364,375 @@
         }
       }
     },
+    "/api/v1/admin/notifications/links": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "App Screens a Notification Can Open",
+        "description": "Lists the app screens an admin notification may open on tap, with a label for each. A host profile (/hosts/{host_id}) is also accepted. Requires notifications.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_links_api_v1_admin_notifications_links_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushLinksResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing notifications.read."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/notifications/audience": {
+      "post": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Count a Notification Audience",
+        "description": "Counts the users and phones a notification would reach (active, not blocked or deleted users with a registered phone), split by Android and iPhone. Sends nothing. Requires notifications.send.\n\nAuthentication: Bearer access token required.",
+        "operationId": "count_audience_api_v1_admin_notifications_audience_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushAudience"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAudienceResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing notifications.send."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/notifications": {
+      "post": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Send a Push Notification",
+        "description": "Saves the notification and starts sending it to every phone in the audience; the response returns at once with status sending, and the counts fill in as it goes. Only one broadcast to a group can send at a time. Audited. Requires notifications.send.\n\nAuthentication: Bearer access token required.",
+        "operationId": "send_notification_api_v1_admin_notifications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushBroadcastCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushBroadcastResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing notifications.send."
+          },
+          "404": {
+            "description": "The chosen user does not exist."
+          },
+          "409": {
+            "description": "Another group notification is still sending."
+          },
+          "422": {
+            "description": "Invalid fields, or nobody in the audience can get notifications."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "List Sent Push Notifications",
+        "description": "Notifications sent from the admin panel, newest first, with who sent them and how many phones got them. Requires notifications.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_notifications_api_v1_admin_notifications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number, from 1.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Notifications per page, up to 100.",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Notifications per page, up to 100."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushBroadcastListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing notifications.read."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/notifications/{notification_id}": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Push Notification Details",
+        "description": "One sent notification with its live counts; poll it while status is sending. Requires notifications.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_notification_api_v1_admin_notifications__notification_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the notification.",
+              "title": "Notification Id"
+            },
+            "description": "UUID of the notification."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushBroadcastResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing notifications.read."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
     "/api/v1/hosts/me/presence/ws-ticket": {
       "post": {
         "tags": [
@@ -34522,6 +34891,541 @@
         },
         "type": "object",
         "title": "ProviderNameMatchData"
+      },
+      "PushAudience": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "hosts",
+              "callers",
+              "user"
+            ],
+            "title": "Audience",
+            "description": "everyone: all app users. hosts: users with a host profile. callers: users without one. user: one user, given in user_id."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "all",
+              "android",
+              "ios"
+            ],
+            "title": "Platform",
+            "description": "Only phones of this platform: all, android or ios.",
+            "default": "all"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "The user to send to when audience is user."
+          }
+        },
+        "type": "object",
+        "required": [
+          "audience"
+        ],
+        "title": "PushAudience",
+        "examples": [
+          {
+            "audience": "hosts",
+            "platform": "all"
+          }
+        ]
+      },
+      "PushAudienceCount": {
+        "properties": {
+          "users": {
+            "type": "integer",
+            "title": "Users",
+            "description": "Users who will get it on at least one phone."
+          },
+          "devices": {
+            "type": "integer",
+            "title": "Devices",
+            "description": "Phones it will be sent to."
+          },
+          "android_devices": {
+            "type": "integer",
+            "title": "Android Devices",
+            "description": "Of those, Android phones."
+          },
+          "ios_devices": {
+            "type": "integer",
+            "title": "Ios Devices",
+            "description": "Of those, iPhones."
+          }
+        },
+        "type": "object",
+        "required": [
+          "users",
+          "devices",
+          "android_devices",
+          "ios_devices"
+        ],
+        "title": "PushAudienceCount"
+      },
+      "PushAudienceResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Audience counted"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PushAudienceCount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PushAudienceResponse",
+        "examples": [
+          {
+            "data": {
+              "android_devices": 1100,
+              "devices": 1350,
+              "ios_devices": 250,
+              "users": 1200
+            },
+            "message": "Audience counted",
+            "success": true
+          }
+        ]
+      },
+      "PushBroadcastCreate": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "hosts",
+              "callers",
+              "user"
+            ],
+            "title": "Audience",
+            "description": "everyone: all app users. hosts: users with a host profile. callers: users without one. user: one user, given in user_id."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "all",
+              "android",
+              "ios"
+            ],
+            "title": "Platform",
+            "description": "Only phones of this platform: all, android or ios.",
+            "default": "all"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "The user to send to when audience is user."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 65,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Bold first line of the notification, up to 65 characters."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Body",
+            "description": "The message, up to 240 characters."
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "App screen to open on tap, for example /coins or /hosts/{host_id}. Leave empty to open the app."
+          }
+        },
+        "type": "object",
+        "required": [
+          "audience",
+          "title",
+          "body"
+        ],
+        "title": "PushBroadcastCreate",
+        "examples": [
+          {
+            "audience": "callers",
+            "body": "Get 20% extra coins on every pack until Sunday.",
+            "link": "/coins",
+            "platform": "all",
+            "title": "Weekend offer"
+          }
+        ]
+      },
+      "PushBroadcastItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "target_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target User Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "sending, sent or failed."
+          },
+          "user_count": {
+            "type": "integer",
+            "title": "User Count"
+          },
+          "device_count": {
+            "type": "integer",
+            "title": "Device Count"
+          },
+          "sent_count": {
+            "type": "integer",
+            "title": "Sent Count"
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count"
+          },
+          "dead_count": {
+            "type": "integer",
+            "title": "Dead Count",
+            "description": "Phones whose app was uninstalled; their tokens were removed."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_by_admin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Admin Id"
+          },
+          "created_by_admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Admin Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "link",
+          "audience",
+          "platform",
+          "target_user_id",
+          "status",
+          "user_count",
+          "device_count",
+          "sent_count",
+          "failed_count",
+          "dead_count",
+          "error",
+          "created_by_admin_id",
+          "created_at",
+          "completed_at"
+        ],
+        "title": "PushBroadcastItem"
+      },
+      "PushBroadcastListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Notifications retrieved"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PushBroadcastPage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PushBroadcastListResponse",
+        "examples": [
+          {
+            "data": {
+              "items": [
+                {
+                  "audience": "callers",
+                  "body": "Get 20% extra coins on every pack until Sunday.",
+                  "completed_at": "2026-12-25T10:01:30Z",
+                  "created_at": "2026-12-25T10:00:00Z",
+                  "created_by_admin_id": "88888888-8888-4888-8888-888888888888",
+                  "created_by_admin_name": "Support Admin",
+                  "dead_count": 56,
+                  "device_count": 1350,
+                  "failed_count": 4,
+                  "id": "77777777-7777-4777-8777-777777777777",
+                  "link": "/coins",
+                  "platform": "all",
+                  "sent_count": 1290,
+                  "status": "sent",
+                  "title": "Weekend offer",
+                  "user_count": 1200
+                }
+              ],
+              "limit": 20,
+              "page": 1,
+              "total": 1,
+              "total_pages": 1
+            },
+            "message": "Notifications retrieved",
+            "success": true
+          }
+        ]
+      },
+      "PushBroadcastPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PushBroadcastItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "total_pages"
+        ],
+        "title": "PushBroadcastPage"
+      },
+      "PushBroadcastResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Notification retrieved"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PushBroadcastItem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PushBroadcastResponse",
+        "examples": [
+          {
+            "data": {
+              "audience": "callers",
+              "body": "Get 20% extra coins on every pack until Sunday.",
+              "completed_at": "2026-12-25T10:01:30Z",
+              "created_at": "2026-12-25T10:00:00Z",
+              "created_by_admin_id": "88888888-8888-4888-8888-888888888888",
+              "created_by_admin_name": "Support Admin",
+              "dead_count": 56,
+              "device_count": 1350,
+              "failed_count": 4,
+              "id": "77777777-7777-4777-8777-777777777777",
+              "link": "/coins",
+              "platform": "all",
+              "sent_count": 1290,
+              "status": "sent",
+              "title": "Weekend offer",
+              "user_count": 1200
+            },
+            "message": "Notification is being sent",
+            "success": true
+          }
+        ]
+      },
+      "PushLinkOption": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "label"
+        ],
+        "title": "PushLinkOption"
+      },
+      "PushLinksResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Links retrieved"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PushLinkOption"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "PushLinksResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "label": "Buy coins",
+                "path": "/coins"
+              }
+            ],
+            "message": "Links retrieved",
+            "success": true
+          }
+        ]
       },
       "PushTokenDeleteRequest": {
         "properties": {

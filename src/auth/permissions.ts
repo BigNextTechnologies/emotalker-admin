@@ -34,6 +34,8 @@ export const BACKEND_PERMISSIONS = [
   'marketing.manage',
   'invoices.read',
   'call_logs.read',
+  'notifications.read',
+  'notifications.send',
 ] as const;
 
 /**
@@ -70,6 +72,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'marketing.manage',
     'invoices.read',
     'call_logs.read',
+    'notifications.read',
+    'notifications.send',
   ],
   admin: [],
   support: ['users.block', 'call_logs.read'],
@@ -131,5 +135,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'marketing.manage': 'Create, change, activate, pause and archive marketing campaigns (their rewards credit coins), and record expenses',
   'invoices.read': "See customers' coin-purchase invoices and download their PDFs (downloads are audited)",
   'call_logs.read': "Read the step-by-step logs both phones recorded during a call, including permission status and connection errors",
+  'notifications.read': 'See the push notifications sent from the panel and how many phones got them',
+  'notifications.send': 'Send push notifications to app users (everyone, hosts, callers or one user)',
   'reports.view': 'See report moderation (needs a backend update)',
 };
