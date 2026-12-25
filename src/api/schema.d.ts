@@ -460,6 +460,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notifications/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Screens a Notification Can Open
+         * @description Lists the app screens an admin notification may open on tap, with a label for each. A host profile (/hosts/{host_id}) is also accepted. Requires notifications.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_links_api_v1_admin_notifications_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a Notification Audience
+         * @description Counts the users and phones a notification would reach (active, not blocked or deleted users with a registered phone), split by Android and iPhone. Sends nothing. Requires notifications.send.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["count_audience_api_v1_admin_notifications_audience_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sent Push Notifications
+         * @description Notifications sent from the admin panel, newest first, with who sent them and how many phones got them. Requires notifications.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_notifications_api_v1_admin_notifications_get"];
+        put?: never;
+        /**
+         * Send a Push Notification
+         * @description Saves the notification and starts sending it to every phone in the audience; the response returns at once with status sending, and the counts fill in as it goes. Only one broadcast to a group can send at a time. Audited. Requires notifications.send.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["send_notification_api_v1_admin_notifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/{notification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Push Notification Details
+         * @description One sent notification with its live counts; poll it while status is sending. Requires notifications.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_notification_api_v1_admin_notifications__notification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts/me/presence/ws-ticket": {
         parameters: {
             query?: never;
@@ -12356,6 +12456,309 @@ export interface components {
             result?: string | null;
         };
         /**
+         * PushAudience
+         * @example {
+         *       "audience": "hosts",
+         *       "platform": "all"
+         *     }
+         */
+        PushAudience: {
+            /**
+             * Audience
+             * @description everyone: all app users. hosts: users with a host profile. callers: users without one. user: one user, given in user_id.
+             * @enum {string}
+             */
+            audience: "everyone" | "hosts" | "callers" | "user";
+            /**
+             * Platform
+             * @description Only phones of this platform: all, android or ios.
+             * @default all
+             * @enum {string}
+             */
+            platform: "all" | "android" | "ios";
+            /**
+             * User Id
+             * @description The user to send to when audience is user.
+             */
+            user_id?: string | null;
+        };
+        /** PushAudienceCount */
+        PushAudienceCount: {
+            /**
+             * Users
+             * @description Users who will get it on at least one phone.
+             */
+            users: number;
+            /**
+             * Devices
+             * @description Phones it will be sent to.
+             */
+            devices: number;
+            /**
+             * Android Devices
+             * @description Of those, Android phones.
+             */
+            android_devices: number;
+            /**
+             * Ios Devices
+             * @description Of those, iPhones.
+             */
+            ios_devices: number;
+        };
+        /**
+         * PushAudienceResponse
+         * @example {
+         *       "data": {
+         *         "android_devices": 1100,
+         *         "devices": 1350,
+         *         "ios_devices": 250,
+         *         "users": 1200
+         *       },
+         *       "message": "Audience counted",
+         *       "success": true
+         *     }
+         */
+        PushAudienceResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Audience counted
+             */
+            message: string;
+            data: components["schemas"]["PushAudienceCount"];
+        };
+        /**
+         * PushBroadcastCreate
+         * @example {
+         *       "audience": "callers",
+         *       "body": "Get 20% extra coins on every pack until Sunday.",
+         *       "link": "/coins",
+         *       "platform": "all",
+         *       "title": "Weekend offer"
+         *     }
+         */
+        PushBroadcastCreate: {
+            /**
+             * Audience
+             * @description everyone: all app users. hosts: users with a host profile. callers: users without one. user: one user, given in user_id.
+             * @enum {string}
+             */
+            audience: "everyone" | "hosts" | "callers" | "user";
+            /**
+             * Platform
+             * @description Only phones of this platform: all, android or ios.
+             * @default all
+             * @enum {string}
+             */
+            platform: "all" | "android" | "ios";
+            /**
+             * User Id
+             * @description The user to send to when audience is user.
+             */
+            user_id?: string | null;
+            /**
+             * Title
+             * @description Bold first line of the notification, up to 65 characters.
+             */
+            title: string;
+            /**
+             * Body
+             * @description The message, up to 240 characters.
+             */
+            body: string;
+            /**
+             * Link
+             * @description App screen to open on tap, for example /coins or /hosts/{host_id}. Leave empty to open the app.
+             */
+            link?: string | null;
+        };
+        /** PushBroadcastItem */
+        PushBroadcastItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Link */
+            link: string | null;
+            /** Audience */
+            audience: string;
+            /** Platform */
+            platform: string;
+            /** Target User Id */
+            target_user_id: string | null;
+            /**
+             * Status
+             * @description sending, sent or failed.
+             */
+            status: string;
+            /** User Count */
+            user_count: number;
+            /** Device Count */
+            device_count: number;
+            /** Sent Count */
+            sent_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /**
+             * Dead Count
+             * @description Phones whose app was uninstalled; their tokens were removed.
+             */
+            dead_count: number;
+            /** Error */
+            error: string | null;
+            /** Created By Admin Id */
+            created_by_admin_id: string | null;
+            /** Created By Admin Name */
+            created_by_admin_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /**
+         * PushBroadcastListResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "audience": "callers",
+         *             "body": "Get 20% extra coins on every pack until Sunday.",
+         *             "completed_at": "2026-12-25T10:01:30Z",
+         *             "created_at": "2026-12-25T10:00:00Z",
+         *             "created_by_admin_id": "88888888-8888-4888-8888-888888888888",
+         *             "created_by_admin_name": "Support Admin",
+         *             "dead_count": 56,
+         *             "device_count": 1350,
+         *             "failed_count": 4,
+         *             "id": "77777777-7777-4777-8777-777777777777",
+         *             "link": "/coins",
+         *             "platform": "all",
+         *             "sent_count": 1290,
+         *             "status": "sent",
+         *             "title": "Weekend offer",
+         *             "user_count": 1200
+         *           }
+         *         ],
+         *         "limit": 20,
+         *         "page": 1,
+         *         "total": 1,
+         *         "total_pages": 1
+         *       },
+         *       "message": "Notifications retrieved",
+         *       "success": true
+         *     }
+         */
+        PushBroadcastListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Notifications retrieved
+             */
+            message: string;
+            data: components["schemas"]["PushBroadcastPage"];
+        };
+        /** PushBroadcastPage */
+        PushBroadcastPage: {
+            /** Items */
+            items: components["schemas"]["PushBroadcastItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Total Pages */
+            total_pages: number;
+        };
+        /**
+         * PushBroadcastResponse
+         * @example {
+         *       "data": {
+         *         "audience": "callers",
+         *         "body": "Get 20% extra coins on every pack until Sunday.",
+         *         "completed_at": "2026-12-25T10:01:30Z",
+         *         "created_at": "2026-12-25T10:00:00Z",
+         *         "created_by_admin_id": "88888888-8888-4888-8888-888888888888",
+         *         "created_by_admin_name": "Support Admin",
+         *         "dead_count": 56,
+         *         "device_count": 1350,
+         *         "failed_count": 4,
+         *         "id": "77777777-7777-4777-8777-777777777777",
+         *         "link": "/coins",
+         *         "platform": "all",
+         *         "sent_count": 1290,
+         *         "status": "sent",
+         *         "title": "Weekend offer",
+         *         "user_count": 1200
+         *       },
+         *       "message": "Notification is being sent",
+         *       "success": true
+         *     }
+         */
+        PushBroadcastResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Notification retrieved
+             */
+            message: string;
+            data: components["schemas"]["PushBroadcastItem"];
+        };
+        /** PushLinkOption */
+        PushLinkOption: {
+            /** Path */
+            path: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * PushLinksResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "label": "Buy coins",
+         *           "path": "/coins"
+         *         }
+         *       ],
+         *       "message": "Links retrieved",
+         *       "success": true
+         *     }
+         */
+        PushLinksResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Links retrieved
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["PushLinkOption"][];
+        };
+        /**
          * PushTokenDeleteRequest
          * @example {
          *       "kind": "fcm",
@@ -16056,6 +16459,277 @@ export interface operations {
                 content?: never;
             };
             /** @description Call not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_v1_admin_notifications_links_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushLinksResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing notifications.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    count_audience_api_v1_admin_notifications_audience_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushAudience"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushAudienceResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing notifications.send. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications_api_v1_admin_notifications_get: {
+        parameters: {
+            query?: {
+                /** @description Page number, from 1. */
+                page?: number;
+                /** @description Notifications per page, up to 100. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushBroadcastListResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing notifications.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_notification_api_v1_admin_notifications_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushBroadcastCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushBroadcastResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing notifications.send. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The chosen user does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another group notification is still sending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields, or nobody in the audience can get notifications. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_notification_api_v1_admin_notifications__notification_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the notification. */
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushBroadcastResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing notifications.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

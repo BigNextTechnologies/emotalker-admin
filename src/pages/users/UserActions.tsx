@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Ban, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { Ban, Bell, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { blockUser, deleteUser, unblockUser, updateUser, type UserDetail, type UserUpdate } from '@/api/users';
 import { Can } from '@/auth/Can';
@@ -236,6 +236,13 @@ export function UserActions({ user }: { user: UserDetail }) {
 
   return (
     <div className="flex flex-wrap gap-2">
+      <Can permission="notifications.send">
+        <Button size="sm" asChild>
+          <Link to={`/notifications?user=${user.id}`}>
+            <Bell /> Notify
+          </Link>
+        </Button>
+      </Can>
       <Can permission="users.update">
         <Button size="sm" onClick={() => setDialog('edit')}>
           <Pencil /> Edit
