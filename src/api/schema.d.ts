@@ -628,6 +628,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/app-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List App Update Policies
+         * @description The update policy of each platform (android, then ios): latest and minimum supported version and build, force update, whether updates are on, the store link and release notes. Requires app_updates.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_policies_api_v1_admin_app_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/app-versions/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an App Update Policy
+         * @description Replaces one platform's update policy. Apps on that platform below the minimum supported version (or below the latest, with force update) must update; the API refuses their requests with 426 within 30 seconds. The store link must be the platform's store and is required while updates are on. Audited. Requires app_updates.write.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        put: operations["save_policy_api_v1_admin_app_versions__platform__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts/me/presence/ws-ticket": {
         parameters: {
             query?: never;
@@ -2401,6 +2447,28 @@ export interface paths {
          *     Request body: none.
          */
         post: operations["tap_api_v1_popups__popup_id__tap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/app/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check for an App Update
+         * @description Compares the installed version and build with this platform's update policy, which is set separately for android and ios in the admin panel. update_type is none, optional (the user may skip it) or required (the app must update before it can be used; the API refuses other requests from it with 426). No sign-in needed, so it works on the splash screen.
+         *
+         *     Request body: none.
+         */
+        get: operations["check_version_api_v1_app_version_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6840,6 +6908,294 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * AppVersionPolicyItem
+         * @example {
+         *       "force_update": false,
+         *       "latest_build": 98,
+         *       "latest_version": "1.0.1",
+         *       "min_supported_build": 90,
+         *       "min_supported_version": "1.0.0",
+         *       "platform": "android",
+         *       "release_notes": "Clearer audio and faster call connect.",
+         *       "release_title": "Smoother calls",
+         *       "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *       "update_enabled": true,
+         *       "updated_at": "2026-12-26T10:30:00Z",
+         *       "updated_by_admin_name": "Ops"
+         *     }
+         */
+        AppVersionPolicyItem: {
+            /**
+             * Latest Version
+             * @description Newest version in the store, e.g. 1.0.1.
+             */
+            latest_version: string;
+            /**
+             * Latest Build
+             * @description Build number of the newest version, e.g. 98.
+             */
+            latest_build: number;
+            /**
+             * Min Supported Version
+             * @description Oldest version still allowed, e.g. 1.0.0.
+             */
+            min_supported_version: string;
+            /**
+             * Min Supported Build
+             * @description Build number of the oldest allowed version.
+             */
+            min_supported_build: number;
+            /**
+             * Force Update
+             * @description Every version below the latest must update, not only those below the minimum.
+             * @default false
+             */
+            force_update: boolean;
+            /**
+             * Update Enabled
+             * @description Off: the app never asks to update and the API refuses no one.
+             * @default false
+             */
+            update_enabled: boolean;
+            /**
+             * Store Url
+             * @description Store listing the Update button opens: play.google.com for android, apps.apple.com for ios. Required while updates are on.
+             */
+            store_url?: string | null;
+            /**
+             * Release Title
+             * @description Optional heading for what's new.
+             */
+            release_title?: string | null;
+            /**
+             * Release Notes
+             * @description Optional list of what's new.
+             */
+            release_notes?: string | null;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Admin Name
+             * @description Admin who last saved it.
+             */
+            updated_by_admin_name?: string | null;
+        };
+        /**
+         * AppVersionPolicyListResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "force_update": false,
+         *           "latest_build": 98,
+         *           "latest_version": "1.0.1",
+         *           "min_supported_build": 90,
+         *           "min_supported_version": "1.0.0",
+         *           "platform": "android",
+         *           "release_notes": "Clearer audio and faster call connect.",
+         *           "release_title": "Smoother calls",
+         *           "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *           "update_enabled": true,
+         *           "updated_at": "2026-12-26T10:30:00Z",
+         *           "updated_by_admin_name": "Ops"
+         *         }
+         *       ],
+         *       "message": "Update policies retrieved",
+         *       "success": true
+         *     }
+         */
+        AppVersionPolicyListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Message */
+            message: string;
+            /** Data */
+            data: components["schemas"]["AppVersionPolicyItem"][];
+        };
+        /**
+         * AppVersionPolicyResponse
+         * @example {
+         *       "data": {
+         *         "force_update": false,
+         *         "latest_build": 98,
+         *         "latest_version": "1.0.1",
+         *         "min_supported_build": 90,
+         *         "min_supported_version": "1.0.0",
+         *         "platform": "android",
+         *         "release_notes": "Clearer audio and faster call connect.",
+         *         "release_title": "Smoother calls",
+         *         "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *         "update_enabled": true,
+         *         "updated_at": "2026-12-26T10:30:00Z",
+         *         "updated_by_admin_name": "Ops"
+         *       },
+         *       "message": "Update policy saved",
+         *       "success": true
+         *     }
+         */
+        AppVersionPolicyResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Message */
+            message: string;
+            data: components["schemas"]["AppVersionPolicyItem"];
+        };
+        /**
+         * AppVersionPolicyWrite
+         * @description Everything an admin sets for one platform; replaces the stored settings.
+         * @example {
+         *       "force_update": false,
+         *       "latest_build": 98,
+         *       "latest_version": "1.0.1",
+         *       "min_supported_build": 90,
+         *       "min_supported_version": "1.0.0",
+         *       "release_notes": "Clearer audio and faster call connect.",
+         *       "release_title": "Smoother calls",
+         *       "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *       "update_enabled": true
+         *     }
+         */
+        AppVersionPolicyWrite: {
+            /**
+             * Latest Version
+             * @description Newest version in the store, e.g. 1.0.1.
+             */
+            latest_version: string;
+            /**
+             * Latest Build
+             * @description Build number of the newest version, e.g. 98.
+             */
+            latest_build: number;
+            /**
+             * Min Supported Version
+             * @description Oldest version still allowed, e.g. 1.0.0.
+             */
+            min_supported_version: string;
+            /**
+             * Min Supported Build
+             * @description Build number of the oldest allowed version.
+             */
+            min_supported_build: number;
+            /**
+             * Force Update
+             * @description Every version below the latest must update, not only those below the minimum.
+             * @default false
+             */
+            force_update: boolean;
+            /**
+             * Update Enabled
+             * @description Off: the app never asks to update and the API refuses no one.
+             * @default false
+             */
+            update_enabled: boolean;
+            /**
+             * Store Url
+             * @description Store listing the Update button opens: play.google.com for android, apps.apple.com for ios. Required while updates are on.
+             */
+            store_url?: string | null;
+            /**
+             * Release Title
+             * @description Optional heading for what's new.
+             */
+            release_title?: string | null;
+            /**
+             * Release Notes
+             * @description Optional list of what's new.
+             */
+            release_notes?: string | null;
+        };
+        /**
+         * AppVersionStatus
+         * @description What the app should do about updating, for the version it sent.
+         * @example {
+         *       "latest_build": 98,
+         *       "latest_version": "1.0.1",
+         *       "min_supported_build": 90,
+         *       "min_supported_version": "1.0.0",
+         *       "platform": "android",
+         *       "release_notes": "Clearer audio and faster call connect.",
+         *       "release_title": "Smoother calls",
+         *       "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *       "update_available": true,
+         *       "update_required": false,
+         *       "update_type": "optional"
+         *     }
+         */
+        AppVersionStatus: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+            /**
+             * Update Type
+             * @description none, optional (may skip) or required (must update to continue).
+             * @enum {string}
+             */
+            update_type: "none" | "optional" | "required";
+            /** Update Available */
+            update_available: boolean;
+            /** Update Required */
+            update_required: boolean;
+            /** Latest Version */
+            latest_version: string;
+            /** Latest Build */
+            latest_build: number;
+            /** Min Supported Version */
+            min_supported_version: string;
+            /** Min Supported Build */
+            min_supported_build: number;
+            /** Store Url */
+            store_url: string | null;
+            /** Release Title */
+            release_title: string | null;
+            /** Release Notes */
+            release_notes: string | null;
+        };
+        /**
+         * AppVersionStatusResponse
+         * @example {
+         *       "data": {
+         *         "latest_build": 98,
+         *         "latest_version": "1.0.1",
+         *         "min_supported_build": 90,
+         *         "min_supported_version": "1.0.0",
+         *         "platform": "android",
+         *         "release_notes": "Clearer audio and faster call connect.",
+         *         "release_title": "Smoother calls",
+         *         "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+         *         "update_available": true,
+         *         "update_required": false,
+         *         "update_type": "optional"
+         *       },
+         *       "message": "Update status",
+         *       "success": true
+         *     }
+         */
+        AppVersionStatusResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Message */
+            message: string;
+            data: components["schemas"]["AppVersionStatus"];
         };
         /**
          * AuditEntry
@@ -17601,6 +17957,100 @@ export interface operations {
             };
         };
     };
+    list_policies_api_v1_admin_app_versions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppVersionPolicyListResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing app_updates.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_policy_api_v1_admin_app_versions__platform__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description android or ios. */
+                platform: "android" | "ios";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppVersionPolicyWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppVersionPolicyResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing app_updates.write. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields, e.g. a minimum newer than the latest or a wrong store link. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_host_websocket_ticket_api_v1_hosts_me_presence_ws_ticket_post: {
         parameters: {
             query?: never;
@@ -22580,6 +23030,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    check_version_api_v1_app_version_get: {
+        parameters: {
+            query: {
+                /** @description This phone's platform: android or ios. */
+                platform: "android" | "ios";
+                /** @description Installed version, e.g. 1.0.0. */
+                current_version: string;
+                /** @description Installed build number, e.g. 97. */
+                current_build_number: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppVersionStatusResponse"];
+                };
+            };
+            /** @description Unknown platform, or a version or build that isn't a number. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

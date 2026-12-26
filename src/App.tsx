@@ -28,6 +28,7 @@ const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage').then((m)
 const CallLogsPage = lazy(() => import('@/pages/calls/CallLogsPage').then((m) => ({ default: m.CallLogsPage })));
 const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const PopupsPage = lazy(() => import('@/pages/popups/PopupsPage').then((m) => ({ default: m.PopupsPage })));
+const AppUpdatesPage = lazy(() => import('@/pages/settings/AppUpdatesPage').then((m) => ({ default: m.AppUpdatesPage })));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
 const lazyEl = (el: ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -75,6 +76,10 @@ export function buildRoutes(queryClient: QueryClient): RouteObject[] {
               : []),
             { path: 'notifications', element: <RequirePermission anyOf={['notifications.read']}>{lazyEl(<NotificationsPage />)}</RequirePermission> },
             { path: 'popups', element: <RequirePermission anyOf={['popups.read']}>{lazyEl(<PopupsPage />)}</RequirePermission> },
+            {
+              path: 'settings/app-updates',
+              element: <RequirePermission anyOf={['app_updates.read']}>{lazyEl(<AppUpdatesPage />)}</RequirePermission>,
+            },
             { path: 'invoices', element: <RequirePermission anyOf={['invoices.read']}>{lazyEl(<InvoicesPage />)}</RequirePermission> },
             { path: 'referrals', element: <RequirePermission anyOf={['referrals.read']}>{lazyEl(<ReferralsPage />)}</RequirePermission> },
             { path: 'campaigns', element: <RequirePermission anyOf={['marketing.read']}>{lazyEl(<CampaignsPage />)}</RequirePermission> },
