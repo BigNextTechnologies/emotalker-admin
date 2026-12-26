@@ -560,6 +560,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/popups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List App Popups
+         * @description Popups shown when the app opens, newest first, with their status (live, scheduled, ended or off) and how many users saw and tapped each. Requires popups.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["list_popups_api_v1_admin_popups_get"];
+        put?: never;
+        /**
+         * Create an App Popup
+         * @description Creates a popup. It shows to its audience from starts_at (or now) until ends_at, at the chosen frequency, and its button opens the chosen app screen. Audited. Requires popups.write.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        post: operations["create_popup_api_v1_admin_popups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/popups/{popup_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Popup Details
+         * @description One popup with its status and counts. Requires popups.read.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        get: operations["get_popup_api_v1_admin_popups__popup_id__get"];
+        /**
+         * Update an App Popup
+         * @description Replaces every field of a popup; send is_active false to turn it off. Users who already saw it keep their views, so a once popup does not show to them again. Audited. Requires popups.write.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        put: operations["update_popup_api_v1_admin_popups__popup_id__put"];
+        post?: never;
+        /**
+         * Delete an App Popup
+         * @description Deletes a popup and its view counts. Audited. Requires popups.write.
+         *
+         *     Request body: none.
+         *
+         *     Authentication: Bearer access token required.
+         */
+        delete: operations["delete_popup_api_v1_admin_popups__popup_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts/me/presence/ws-ticket": {
         parameters: {
             query?: never;
@@ -827,7 +895,7 @@ export interface paths {
         };
         /**
          * List Currently Available Hosts
-         * @description Returns active host profiles whose current Redis presence is connected and accepting calls with no active reservation or call. PostgreSQL `hosts.is_active` provides profile activation, while Redis provides WebSocket presence, `accepting_calls`, and busy state. Missing, expired, offline, opted-out, away, and busy presence is excluded. The response remains a list; post-filter pagination totals are returned in `X-Total-Count`, `X-Total-Pages`, `X-Page`, `X-Limit`, `X-Has-Next`, and `X-Has-Previous` headers. Results are a point-in-time snapshot; GET does not reserve a host. Start Call performs a separate atomic Redis reservation and may return 409 if availability changed.
+         * @description Returns active host profiles whose current Redis presence is connected and accepting calls with no active reservation or call. With `include_unavailable=true` every connected host is returned instead, each with `availability` (available, in_call, busy, away, not_accepting); available hosts come first and offline hosts are never listed. PostgreSQL `hosts.is_active` provides profile activation, while Redis provides WebSocket presence, `accepting_calls`, and busy state. By default, missing, expired, offline, opted-out, away, and busy presence is excluded. The response remains a list; post-filter pagination totals are returned in `X-Total-Count`, `X-Total-Pages`, `X-Page`, `X-Limit`, `X-Has-Next`, and `X-Has-Previous` headers. Results are a point-in-time snapshot; GET does not reserve a host. Start Call performs a separate atomic Redis reservation and may return 409 if availability changed.
          *
          *     Request body: none.
          */
@@ -2268,6 +2336,72 @@ export interface paths {
          * @description Remove this phone's push token from the authenticated user (Bearer access token), for example before signing out. Request body: kind and token. A host with no phone left to ring stops being available once the app closes.
          */
         delete: operations["remove_push_token_api_v1_devices_push_token_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/popups/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Popups to Show Now
+         * @description Popups due for the authenticated user (Bearer access token) on this platform right now, the one to show first at the top. A popup is due while it is live, the user is in its audience, and its frequency allows it (once: never seen; daily: not seen in 24 hours; every_open: always). Call seen when one is shown.
+         *
+         *     Request body: none.
+         */
+        get: operations["due_api_v1_popups_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/popups/{popup_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a Popup Seen
+         * @description Records that the authenticated user (Bearer access token) saw the popup; a once popup then stops showing to them and a daily one waits 24 hours.
+         *
+         *     Request body: none.
+         */
+        post: operations["seen_api_v1_popups__popup_id__seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/popups/{popup_id}/tap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a Popup Tapped
+         * @description Records that the authenticated user (Bearer access token) tapped the popup's button.
+         *
+         *     Request body: none.
+         */
+        post: operations["tap_api_v1_popups__popup_id__tap_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6384,6 +6518,330 @@ export interface components {
             campaign_expenses: string;
         };
         /**
+         * AppPopupDeleteResponse
+         * @example {
+         *       "message": "Popup deleted",
+         *       "success": true
+         *     }
+         */
+        AppPopupDeleteResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Popup deleted
+             */
+            message: string;
+        };
+        /** AppPopupItem */
+        AppPopupItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Style */
+            style: string;
+            /** Kicker */
+            kicker: string | null;
+            /** Title */
+            title: string;
+            /** Message */
+            message: string | null;
+            /** Highlight */
+            highlight: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Button Label */
+            button_label: string;
+            /** Link */
+            link: string;
+            /** Show Countdown */
+            show_countdown: boolean;
+            /** Audience */
+            audience: string;
+            /** Platform */
+            platform: string;
+            /** Target User Id */
+            target_user_id: string | null;
+            /** Frequency */
+            frequency: string;
+            /** Priority */
+            priority: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Status
+             * @description live, scheduled, ended or off.
+             */
+            status: string;
+            /**
+             * Seen Users
+             * @description Users who saw it at least once.
+             * @default 0
+             */
+            seen_users: number;
+            /**
+             * Tapped Users
+             * @description Users who tapped its button at least once.
+             * @default 0
+             */
+            tapped_users: number;
+            /** Created By Admin Id */
+            created_by_admin_id: string | null;
+            /** Created By Admin Name */
+            created_by_admin_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AppPopupListResponse
+         * @example {
+         *       "data": {
+         *         "items": [
+         *           {
+         *             "audience": "callers",
+         *             "button_label": "Buy now",
+         *             "created_at": "2026-12-25T10:00:00Z",
+         *             "created_by_admin_id": "99999999-9999-4999-8999-999999999999",
+         *             "created_by_admin_name": "Asha (Admin)",
+         *             "ends_at": "2026-12-28T18:30:00Z",
+         *             "frequency": "daily",
+         *             "highlight": "1,200 coins",
+         *             "id": "88888888-8888-4888-8888-888888888888",
+         *             "is_active": true,
+         *             "kicker": "Limited offer",
+         *             "link": "/coins",
+         *             "message": "Extra coins on every pack until Sunday night.",
+         *             "platform": "all",
+         *             "priority": 10,
+         *             "seen_users": 840,
+         *             "show_countdown": true,
+         *             "starts_at": "2026-12-26T00:00:00Z",
+         *             "status": "live",
+         *             "style": "offer",
+         *             "tapped_users": 112,
+         *             "title": "Weekend coin deal",
+         *             "updated_at": "2026-12-25T10:00:00Z"
+         *           }
+         *         ],
+         *         "limit": 20,
+         *         "page": 1,
+         *         "total": 1,
+         *         "total_pages": 1
+         *       },
+         *       "message": "Popups retrieved",
+         *       "success": true
+         *     }
+         */
+        AppPopupListResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Popups retrieved
+             */
+            message: string;
+            data: components["schemas"]["AppPopupPage"];
+        };
+        /** AppPopupPage */
+        AppPopupPage: {
+            /** Items */
+            items: components["schemas"]["AppPopupItem"][];
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Total */
+            total: number;
+            /** Total Pages */
+            total_pages: number;
+        };
+        /**
+         * AppPopupResponse
+         * @example {
+         *       "data": {
+         *         "audience": "callers",
+         *         "button_label": "Buy now",
+         *         "created_at": "2026-12-25T10:00:00Z",
+         *         "created_by_admin_id": "99999999-9999-4999-8999-999999999999",
+         *         "created_by_admin_name": "Asha (Admin)",
+         *         "ends_at": "2026-12-28T18:30:00Z",
+         *         "frequency": "daily",
+         *         "highlight": "1,200 coins",
+         *         "id": "88888888-8888-4888-8888-888888888888",
+         *         "is_active": true,
+         *         "kicker": "Limited offer",
+         *         "link": "/coins",
+         *         "message": "Extra coins on every pack until Sunday night.",
+         *         "platform": "all",
+         *         "priority": 10,
+         *         "seen_users": 840,
+         *         "show_countdown": true,
+         *         "starts_at": "2026-12-26T00:00:00Z",
+         *         "status": "live",
+         *         "style": "offer",
+         *         "tapped_users": 112,
+         *         "title": "Weekend coin deal",
+         *         "updated_at": "2026-12-25T10:00:00Z"
+         *       },
+         *       "message": "Popup saved",
+         *       "success": true
+         *     }
+         */
+        AppPopupResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Popup saved
+             */
+            message: string;
+            data: components["schemas"]["AppPopupItem"];
+        };
+        /**
+         * AppPopupWrite
+         * @description Everything an admin sets on a popup; used to create and to replace one.
+         * @example {
+         *       "audience": "callers",
+         *       "button_label": "Buy now",
+         *       "ends_at": "2026-12-28T18:30:00Z",
+         *       "frequency": "daily",
+         *       "highlight": "1,200 coins",
+         *       "is_active": true,
+         *       "kicker": "Limited offer",
+         *       "link": "/coins",
+         *       "message": "Extra coins on every pack until Sunday night.",
+         *       "platform": "all",
+         *       "priority": 10,
+         *       "show_countdown": true,
+         *       "starts_at": "2026-12-26T00:00:00Z",
+         *       "style": "offer",
+         *       "title": "Weekend coin deal"
+         *     }
+         */
+        AppPopupWrite: {
+            /**
+             * Style
+             * @description offer: gold coin card with a highlight line. alert: a plain notice.
+             * @default alert
+             * @enum {string}
+             */
+            style: "offer" | "alert";
+            /**
+             * Kicker
+             * @description Small line above the title, e.g. Limited offer.
+             */
+            kicker?: string | null;
+            /**
+             * Title
+             * @description Main line, up to 60 characters.
+             */
+            title: string;
+            /**
+             * Message
+             * @description Text under the title, up to 240 characters.
+             */
+            message?: string | null;
+            /**
+             * Highlight
+             * @description Large line on the card, e.g. 1,200 coins.
+             */
+            highlight?: string | null;
+            /**
+             * Image Url
+             * @description Optional https image shown at the top.
+             */
+            image_url?: string | null;
+            /**
+             * Button Label
+             * @description Button text, e.g. Buy now.
+             */
+            button_label: string;
+            /**
+             * Link
+             * @description App screen the button opens, e.g. /coins or /hosts/{host_id}.
+             */
+            link: string;
+            /**
+             * Show Countdown
+             * @description Show the time left until ends_at. Needs ends_at.
+             * @default false
+             */
+            show_countdown: boolean;
+            /**
+             * Audience
+             * @description everyone, hosts, callers, or user (one user, given in user_id).
+             * @enum {string}
+             */
+            audience: "everyone" | "hosts" | "callers" | "user";
+            /**
+             * Platform
+             * @description Only phones of this platform: all, android or ios.
+             * @default all
+             * @enum {string}
+             */
+            platform: "all" | "android" | "ios";
+            /**
+             * User Id
+             * @description The user who sees it when audience is user.
+             */
+            user_id?: string | null;
+            /**
+             * Frequency
+             * @description once: each user sees it one time. daily: at most once every 24 hours. every_open: each time the app opens.
+             * @default once
+             * @enum {string}
+             */
+            frequency: "once" | "daily" | "every_open";
+            /**
+             * Priority
+             * @description Higher shows first when several popups are due.
+             * @default 0
+             */
+            priority: number;
+            /**
+             * Starts At
+             * @description When it starts showing; empty means now.
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * @description When it stops showing; empty means until turned off.
+             */
+            ends_at?: string | null;
+            /**
+             * Is Active
+             * @description Turned on. Off hides it without deleting it.
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
          * AuditEntry
          * @example {
          *       "action": "admin.update",
@@ -6439,6 +6897,7 @@ export interface components {
          * @example {
          *       "audio_coins_per_minute": 10,
          *       "audio_enabled": true,
+         *       "availability": "available",
          *       "display_name": "Rahul",
          *       "id": "11111111-1111-4111-8111-111111111111",
          *       "is_active": true,
@@ -6483,7 +6942,14 @@ export interface components {
             video_coins_per_minute: number | null;
             /** Is Active */
             is_active: boolean;
-            /** @description Current verified Redis-backed host presence. */
+            /**
+             * Availability
+             * @description What a caller would face right now: `available` (can be called), `in_call` (on another call), `busy` (another caller is ringing them), `away` (connected but stepped away) or `not_accepting` (connected but calls turned off). Only `available` hosts can be called.
+             * @default available
+             * @enum {string}
+             */
+            availability: "available" | "in_call" | "busy" | "away" | "not_accepting";
+            /** @description Current verified Redis-backed host presence. `current_call_id` is never shown here. */
             presence: components["schemas"]["HostPresenceData"];
         };
         /** BankVerificationData */
@@ -9160,6 +9626,84 @@ export interface components {
             /** Data */
             data: components["schemas"]["DirectionalHistoryItem"][];
             pagination: components["schemas"]["DirectionalHistoryPagination"];
+        };
+        /**
+         * DuePopup
+         * @description What the app shows; no audience or statistics.
+         */
+        DuePopup: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Style
+             * @description offer or alert.
+             */
+            style: string;
+            /** Kicker */
+            kicker: string | null;
+            /** Title */
+            title: string;
+            /** Message */
+            message: string | null;
+            /** Highlight */
+            highlight: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Button Label */
+            button_label: string;
+            /**
+             * Link
+             * @description App screen the button opens.
+             */
+            link: string;
+            /**
+             * Ends At
+             * @description Shown as a countdown when show_countdown is true.
+             */
+            ends_at: string | null;
+            /** Show Countdown */
+            show_countdown: boolean;
+        };
+        /**
+         * DuePopupsResponse
+         * @example {
+         *       "data": [
+         *         {
+         *           "button_label": "Buy now",
+         *           "ends_at": "2026-12-28T18:30:00Z",
+         *           "highlight": "1,200 coins",
+         *           "id": "88888888-8888-4888-8888-888888888888",
+         *           "kicker": "Limited offer",
+         *           "link": "/coins",
+         *           "message": "Extra coins on every pack until Sunday night.",
+         *           "show_countdown": true,
+         *           "style": "offer",
+         *           "title": "Weekend coin deal"
+         *         }
+         *       ],
+         *       "message": "Popups retrieved",
+         *       "success": true
+         *     }
+         */
+        DuePopupsResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Popups retrieved
+             */
+            message: string;
+            /**
+             * Data
+             * @description Popups due for this user now, the one to show first at the top.
+             */
+            data: components["schemas"]["DuePopup"][];
         };
         /** EndCallData */
         EndCallData: {
@@ -12261,6 +12805,25 @@ export interface components {
             /** Message */
             message: string;
             data: components["schemas"]["PersonalizedOfferData"];
+        };
+        /**
+         * PopupEventResponse
+         * @example {
+         *       "message": "Recorded",
+         *       "success": true
+         *     }
+         */
+        PopupEventResponse: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default Recorded
+             */
+            message: string;
         };
         /** PricingData */
         PricingData: {
@@ -16747,6 +17310,297 @@ export interface operations {
             };
         };
     };
+    list_popups_api_v1_admin_popups_get: {
+        parameters: {
+            query?: {
+                /** @description Page number, from 1. */
+                page?: number;
+                /** @description Popups per page, up to 100. */
+                limit?: number;
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPopupListResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing popups.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_popup_api_v1_admin_popups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppPopupWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPopupResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing popups.write. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The popup or the chosen user does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields, for example a link that is not an app screen. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_popup_api_v1_admin_popups__popup_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the popup. */
+                popup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPopupResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing popups.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_popup_api_v1_admin_popups__popup_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the popup. */
+                popup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppPopupWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPopupResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing popups.write. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The popup or the chosen user does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields, for example a link that is not an app screen. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_popup_api_v1_admin_popups__popup_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the popup. */
+                popup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPopupDeleteResponse"];
+                };
+            };
+            /** @description Missing, invalid, or expired Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing popups.write. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_host_websocket_ticket_api_v1_hosts_me_presence_ws_ticket_post: {
         parameters: {
             query?: never;
@@ -17538,6 +18392,8 @@ export interface operations {
                 limit?: number;
                 /** @description Number of matching profiles to skip. */
                 offset?: number;
+                /** @description When true, also list connected hosts who are on a call, being rung, away or not taking calls, each with its `availability`. Offline hosts are never listed. */
+                include_unavailable?: boolean;
             };
             header?: {
                 /**
@@ -17566,6 +18422,8 @@ export interface operations {
                     "X-Has-Next"?: boolean;
                     /** @description Whether an earlier page exists. */
                     "X-Has-Previous"?: boolean;
+                    /** @description How many of the listed hosts can be called right now. */
+                    "X-Available-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -21573,6 +22431,155 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    due_api_v1_popups_due_get: {
+        parameters: {
+            query: {
+                /** @description This phone's platform: android or ios. */
+                platform: "android" | "ios";
+            };
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuePopupsResponse"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seen_api_v1_popups__popup_id__seen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the popup. */
+                popup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupEventResponse"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Popup not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tap_api_v1_popups__popup_id__tap_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path: {
+                /** @description UUID of the popup. */
+                popup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupEventResponse"];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Popup not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

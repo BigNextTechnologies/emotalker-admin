@@ -36,6 +36,8 @@ export const BACKEND_PERMISSIONS = [
   'call_logs.read',
   'notifications.read',
   'notifications.send',
+  'popups.read',
+  'popups.write',
 ] as const;
 
 /**
@@ -74,6 +76,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'call_logs.read',
     'notifications.read',
     'notifications.send',
+    'popups.read',
+    'popups.write',
   ],
   admin: [],
   support: ['users.block', 'call_logs.read'],
@@ -137,5 +141,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'call_logs.read': "Read the step-by-step logs both phones recorded during a call, including permission status and connection errors",
   'notifications.read': 'See the push notifications sent from the panel and how many phones got them',
   'notifications.send': 'Send push notifications to app users (everyone, hosts, callers or one user)',
+  'popups.read': 'See the offers and alerts the app shows when it opens, and how many users saw and tapped them',
+  'popups.write': 'Create, change, turn off and delete the popups the app shows when it opens',
   'reports.view': 'See report moderation (needs a backend update)',
 };
