@@ -38,6 +38,8 @@ export const BACKEND_PERMISSIONS = [
   'notifications.send',
   'popups.read',
   'popups.write',
+  'app_updates.read',
+  'app_updates.write',
 ] as const;
 
 /**
@@ -78,6 +80,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'notifications.send',
     'popups.read',
     'popups.write',
+    'app_updates.read',
+    'app_updates.write',
   ],
   admin: [],
   support: ['users.block', 'call_logs.read'],
@@ -143,5 +147,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'notifications.send': 'Send push notifications to app users (everyone, hosts, callers or one user)',
   'popups.read': 'See the offers and alerts the app shows when it opens, and how many users saw and tapped them',
   'popups.write': 'Create, change, turn off and delete the popups the app shows when it opens',
+  'app_updates.read': 'See the app update settings for Android and iOS',
+  'app_updates.write': 'Change when the app asks or requires users to update, per platform',
   'reports.view': 'See report moderation (needs a backend update)',
 };
