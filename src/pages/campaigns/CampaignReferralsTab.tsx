@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { listCampaignEvents, listCampaignReferrals, type Campaign } from '@/api/campaigns';
+import { clickSourceLabel, DEVICE_LABELS, placeLabel } from './clickContext';
 import { REFERRAL_STATUSES, type Referral, type ReferralStatus } from '@/api/referrals';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -180,6 +181,17 @@ export function CampaignActivityTab({ campaign }: { campaign: Campaign }) {
                   <p className="text-xs text-soft">
                     {[e.batch_id ? batches.get(e.batch_id) : null, e.utm_source, e.utm_medium, e.utm_content].filter(Boolean).join(' · ') || 'No tags'}
                   </p>
+                  {e.event_type === 'link_opened' && (e.click_source || e.device || e.country) && (
+                    <p className="text-xs text-soft">
+                      {[
+                        clickSourceLabel(e.click_source, e.referrer_host),
+                        e.device ? (DEVICE_LABELS[e.device] ?? e.device) : null,
+                        placeLabel(e.city, e.region, e.country),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <ExactTime value={e.created_at} />
               </li>

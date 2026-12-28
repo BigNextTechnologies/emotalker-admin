@@ -114,11 +114,23 @@ export function seedCampaigns(beneficiary: Party, influencer: Party, joiners: Pa
   });
 
   const events: Schemas['CampaignEvent'][] = [];
+  const places = [
+    { country: 'IN', region: 'Tamil Nadu', city: 'Chennai' },
+    { country: 'IN', region: 'Kerala', city: 'Kochi' },
+    { country: 'IN', region: 'Karnataka', city: 'Bengaluru' },
+    { country: 'AE', region: 'Dubai', city: 'Dubai' },
+  ];
+  const sources = ['direct', 'instagram', 'whatsapp', 'other_website'] as const;
   for (let i = 0; i < 40; i++) {
     const batch = tea.batches[i % 2]!;
+    const click = i % 4 !== 0;
+    const source = sources[i % sources.length]!;
     events.push({
-      id: crypto.randomUUID(), event_type: i % 4 === 0 ? 'first_open' : 'link_opened', referral_code: tea.referral_code, referral_id: null,
+      id: crypto.randomUUID(), event_type: click ? 'link_opened' : 'first_open', referral_code: tea.referral_code, referral_id: null,
       user_id: null, batch_id: batch.id, utm_source: 'qr_code', utm_medium: 'qr', utm_campaign: tea.utm_campaign, utm_content: batch.utm_content,
+      ...(click
+        ? { click_source: source, referrer_host: source === 'other_website' ? 'teablog.in' : null, device: i % 3 === 0 ? 'ios' : 'android', ...places[i % places.length]! }
+        : {}),
       created_at: day(18 - (i % 18)),
     });
   }
@@ -389,7 +401,18 @@ export function campaignHandlers(store: CampaignStore, referrals: () => Referral
       for (const e of opens) point(e.created_at.slice(0, 10)).first_opens += 1;
       for (const x of refs) point(x.created_at.slice(0, 10)).registrations += 1;
       const group = p.get('group_by');
-      const breakdown = group
+      const clickKey = (e: Schemas['CampaignEvent']): string | null =>
+        group === 'city' ? (e.city ? [e.city, e.region ?? '', e.country ?? ''].join('|') : null)
+          : ((e as Record<string, unknown>)[group ?? ''] as string | null | undefined) ?? null;
+      const clickRows = () => {
+        const counts = new Map<string | null, number>();
+        for (const e of clicks) counts.set(clickKey(e), (counts.get(clickKey(e)) ?? 0) + 1);
+        return [...counts].sort((a, b) => b[1] - a[1]).map(([key, n]) => ({
+          key, label: key?.replaceAll('|', ', ') ?? '(unknown)', link_clicks: n, unique_clicks_estimated: Math.round(n * 0.8),
+          first_opens: 0, registrations: 0, paying_users: 0, gross_purchase_revenue: '0.00', qualified_referrals: 0,
+        }));
+      };
+      const breakdown = group && ['click_source', 'device', 'country', 'city'].includes(group) ? clickRows() : group
         ? (group === 'batch' ? c.batches.map((b) => ({ key: b.id, label: b.name })) : [{ key: 'qr_code', label: 'qr_code' }]).map(({ key, label }) => {
             const inBatch = (batchId: string | null | undefined) => group !== 'batch' || batchId === key;
             const br = refs.filter((x) => inBatch(x.campaign_batch_id));

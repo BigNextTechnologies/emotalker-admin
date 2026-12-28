@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { Download, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { exportCampaignCsv, getCampaignAnalytics, type AnalyticsGroup, type Campaign, type CampaignAnalytics } from '@/api/campaigns';
+import { CLICK_GROUPS, clickRowLabel } from './clickContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -28,7 +29,53 @@ const GROUPS: { value: AnalyticsGroup | 'none'; label: string }[] = [
   { value: 'utm_source', label: 'By utm_source' },
   { value: 'utm_medium', label: 'By utm_medium' },
   { value: 'utm_content', label: 'By utm_content' },
+  { value: 'click_source', label: 'Clicks by source' },
+  { value: 'country', label: 'Clicks by country' },
+  { value: 'city', label: 'Clicks by city' },
+  { value: 'device', label: 'Clicks by device' },
 ];
+
+const GROUP_HEADINGS: Partial<Record<AnalyticsGroup, string>> = {
+  batch: 'Batch',
+  click_source: 'Source',
+  country: 'Country',
+  city: 'City',
+  device: 'Device',
+};
+
+function ClickBreakdown({ rows, group }: { rows: NonNullable<CampaignAnalytics['breakdown']>; group: AnalyticsGroup }) {
+  const total = rows.reduce((sum, r) => sum + r.link_clicks, 0);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <caption className="sr-only">Link clicks {GROUPS.find((g) => g.value === group)?.label.toLowerCase()}</caption>
+        <thead>
+          <tr className="text-left text-xs uppercase tracking-wide text-mute">
+            <th className="py-2 pr-4">{GROUP_HEADINGS[group] ?? group}</th>
+            <th className="py-2 pr-4 text-right">Clicks</th>
+            <th className="py-2 pr-4 text-right">Share</th>
+            <th className="py-2 text-right">Unique visitors (est.)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key ?? 'none'} className="border-t border-line/50">
+              <td className={`py-2 pr-4 font-bold ${r.key === null ? 'text-soft' : ''}`}>{clickRowLabel(group, r.key, r.label)}</td>
+              <td className="py-2 pr-4 text-right tabular">{formatNumber(r.link_clicks)}</td>
+              <td className="py-2 pr-4 text-right tabular">{rate(r.link_clicks, total)}</td>
+              <td className="py-2 text-right tabular">{formatNumber(r.unique_clicks_estimated)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-xs text-mute">
+        Link clicks only: sign-ups can’t be tied to a click’s source or place. Location is approximate, from the visitor’s
+        network. “Direct” covers QR scans, typed links and apps that hide where the link was opened. Clicks from before
+        this was tracked show as Unknown.
+      </p>
+    </div>
+  );
+}
 
 const FUNNEL_LABELS: Record<string, string> = {
   link_clicks: 'Link clicks',
@@ -58,13 +105,14 @@ function rate(part: number, whole: number) {
 
 function Breakdown({ rows, group }: { rows: NonNullable<CampaignAnalytics['breakdown']>; group: AnalyticsGroup }) {
   if (rows.length === 0) return <EmptyState title="Nothing to break down yet" />;
+  if (CLICK_GROUPS.has(group)) return <ClickBreakdown rows={rows} group={group} />;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">Results {GROUPS.find((g) => g.value === group)?.label.toLowerCase()}</caption>
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-mute">
-            <th className="py-2 pr-4">{group === 'batch' ? 'Batch' : group}</th>
+            <th className="py-2 pr-4">{GROUP_HEADINGS[group] ?? group}</th>
             <th className="py-2 pr-4 text-right">Clicks</th>
             <th className="py-2 pr-4 text-right">First opens</th>
             <th className="py-2 pr-4 text-right">Sign-ups</th>

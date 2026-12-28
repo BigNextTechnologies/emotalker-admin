@@ -57,7 +57,7 @@ export interface paths {
         put?: never;
         /**
          * Refresh Access and Refresh Tokens
-         * @description Validates and revokes the supplied refresh token, then issues a replacement access and refresh token pair in one database transaction. Send the returned refresh token on the next refresh or logout request. This endpoint authenticates using the refresh-token body, not a Bearer access token.
+         * @description Validates and revokes the supplied refresh token, then issues a replacement access and refresh token pair in one database transaction. Send the returned refresh token on the next refresh or logout request. A refresh token already exchanged in the last REFRESH_TOKEN_REUSE_GRACE_SECONDS (default 60) is accepted again while its replacement is still live, so a client that lost the reply is not signed out. This endpoint authenticates using the refresh-token body, not a Bearer access token.
          */
         post: operations["refresh_access_token_api_v1_auth_refresh_post"];
         delete?: never;
@@ -763,7 +763,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit My Profile
+         * @description Changes the name and/or spoken languages of the account identified by the Bearer access token; fields left out stay as they are. For a host, the name also becomes the host card's display name, and the languages show on the host card. Request body: `name` (1 to 40 characters) and/or `languages` (1 to 10 codes from GET /api/v1/languages).
+         */
+        patch: operations["edit_profile_api_v1_profile_patch"];
         trace?: never;
     };
     "/api/v1/users/me/profile": {
@@ -789,6 +793,32 @@ export interface paths {
         put: operations["update_my_profile_api_v1_users_me_profile_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload My Profile Photo
+         * @description Sets the profile photo of the account identified by the Bearer access token, and for a host the host card photo too. Request body: multipart form with one `photo` file, a JPEG of 64 to 4096 pixels per side, up to 2 MB. Metadata such as location is removed, the photo is stored in Cloudflare R2 under a new public URL, and the previous photo is deleted.
+         */
+        post: operations["upload_profile_photo_api_v1_profile_photo_post"];
+        /**
+         * Remove My Profile Photo
+         * @description Removes the profile photo of the account identified by the Bearer access token, and the host card photo when it is the same photo. A photo stored in R2 is deleted.
+         *
+         *     Request body: none.
+         */
+        delete: operations["remove_profile_photo_api_v1_profile_photo_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2290,7 +2320,7 @@ export interface paths {
         };
         /**
          * Campaign analytics
-         * @description Funnel, money and a daily series for the optional period, with an optional breakdown by batch, utm_source, utm_medium or utm_content. Clicks and first opens count when they happened; registrations and later activity are a cohort of users who registered in the period. Observed values come from recorded events and ledgers; estimated values are labelled and explained in definitions. At most 366 days. Requires a Bearer access token for an admin with marketing.read. Request body: none.
+         * @description Funnel, money and a daily series for the optional period, with an optional breakdown by batch, utm_source, utm_medium or utm_content, or of link clicks by click_source, device, country or city (approximate, from Cloudflare). Clicks and first opens count when they happened; registrations and later activity are a cohort of users who registered in the period. Observed values come from recorded events and ledgers; estimated values are labelled and explained in definitions. At most 366 days. Requires a Bearer access token for an admin with marketing.read. Request body: none.
          */
         get: operations["get_analytics_api_v1_admin_marketing_campaigns__campaign_id__analytics_get"];
         put?: never;
@@ -2858,7 +2888,7 @@ export interface paths {
         put?: never;
         /**
          * Record a referral link click (Worker only)
-         * @description Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Campaign clicks also store the link's UTM tags, its print batch (utm_content) and a hash of the Worker's visitor key. Request body: referral_code and optional utm_source, utm_medium, utm_campaign, utm_content, visitor_key.
+         * @description Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Campaign clicks also store the link's UTM tags, its print batch (utm_content) and a hash of the Worker's visitor key. Every click also stores the Worker's source, device and approximate location (country, region, city from Cloudflare); malformed values are dropped, not rejected. Request body: referral_code and optional utm_source, utm_medium, utm_campaign, utm_content, visitor_key, click_source, referrer_host, device, country, region, city.
          */
         post: operations["link_opened_api_v1_referrals_link_opened_post"];
         delete?: never;
@@ -7299,6 +7329,11 @@ export interface components {
             /** Is Active */
             is_active: boolean;
             /**
+             * Languages
+             * @description Languages the host speaks, by English name (e.g. Malayalam), in their own order.
+             */
+            languages?: string[];
+            /**
              * Availability
              * @description What a caller would face right now: `available` (can be called), `in_call` (on another call), `busy` (another caller is ringing them), `away` (connected but stepped away) or `not_accepting` (connected but calls turned off). Only `available` hosts can be called.
              * @default available
@@ -7859,6 +7894,14 @@ export interface components {
              * @description Optional internal notes.
              */
             notes?: string | null;
+        };
+        /** Body_upload_profile_photo_api_v1_profile_photo_post */
+        Body_upload_profile_photo_api_v1_profile_photo_post: {
+            /**
+             * Photo
+             * @description The new profile photo, a JPEG.
+             */
+            photo: string;
         };
         /**
          * BonusAnalyticsData
@@ -9238,6 +9281,36 @@ export interface components {
             /** Utm Content */
             utm_content: string | null;
             /**
+             * Click Source
+             * @description Link clicks: where the visitor came from.
+             */
+            click_source?: string | null;
+            /**
+             * Referrer Host
+             * @description Link clicks: referring website host, if any.
+             */
+            referrer_host?: string | null;
+            /**
+             * Device
+             * @description Link clicks: android, ios, desktop or other.
+             */
+            device?: string | null;
+            /**
+             * Country
+             * @description Link clicks: ISO country code (approximate).
+             */
+            country?: string | null;
+            /**
+             * Region
+             * @description Link clicks: region or state (approximate).
+             */
+            region?: string | null;
+            /**
+             * City
+             * @description Link clicks: city (approximate), when known.
+             */
+            city?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -9249,10 +9322,15 @@ export interface components {
          *       "items": [
          *         {
          *           "batch_id": "55555555-5555-4555-8555-555555555555",
+         *           "city": "Chennai",
+         *           "click_source": "direct",
+         *           "country": "IN",
          *           "created_at": "2026-12-20T11:00:00Z",
+         *           "device": "android",
          *           "event_type": "link_opened",
          *           "id": "77777777-7777-4777-8777-777777777777",
          *           "referral_code": "TEACUP7K3Q",
+         *           "region": "Tamil Nadu",
          *           "utm_campaign": "tea-cup-chennai",
          *           "utm_content": "chennai-batch-1",
          *           "utm_medium": "qr",
@@ -10892,6 +10970,11 @@ export interface components {
             video_coins_per_minute: number | null;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Languages
+             * @description Languages the host speaks, by English name (e.g. Malayalam), in their own order.
+             */
+            languages?: string[];
         };
         /**
          * HostRatingCreate
@@ -13313,6 +13396,29 @@ export interface components {
             message: string;
             data: components["schemas"]["ProfileData"];
         };
+        /**
+         * ProfileUpdate
+         * @description What the app's Edit Profile screen changes. Send only what changed.
+         * @example {
+         *       "languages": [
+         *         "ml",
+         *         "en"
+         *       ],
+         *       "name": "Anjali Menon"
+         *     }
+         */
+        ProfileUpdate: {
+            /**
+             * Name
+             * @description Name shown to others, including on the host card. 1 to 40 characters.
+             */
+            name?: string | null;
+            /**
+             * Languages
+             * @description Codes of the languages the user speaks, from GET /api/v1/languages, e.g. ["ml", "en"].
+             */
+            languages?: string[] | null;
+        };
         /** PromotionalOfferData */
         PromotionalOfferData: {
             /**
@@ -14106,7 +14212,12 @@ export interface components {
          *       "referral_code": "A1B2C3D4E5"
          *     }
          * @example {
+         *       "city": "Chennai",
+         *       "click_source": "instagram",
+         *       "country": "IN",
+         *       "device": "android",
          *       "referral_code": "TEACUP2027",
+         *       "region": "Tamil Nadu",
          *       "utm_campaign": "tea-cup",
          *       "utm_content": "chennai-batch-1",
          *       "utm_medium": "offline",
@@ -14145,6 +14256,36 @@ export interface components {
              * @description Opaque per-visitor key computed by the Worker (a hash, never a raw IP). Hashed again before storage.
              */
             visitor_key?: string | null;
+            /**
+             * Click Source
+             * @description Where the visitor came from, worked out by the Worker from the in-app browser or referring page: instagram, facebook, whatsapp, telegram, x, linkedin, snapchat, youtube, google, email, other_app, other_website, direct. Unknown values are ignored.
+             */
+            click_source?: string | null;
+            /**
+             * Referrer Host
+             * @description Host name of the referring website (no path), if any.
+             */
+            referrer_host?: string | null;
+            /**
+             * Device
+             * @description android, ios, desktop or other. Unknown values are ignored.
+             */
+            device?: string | null;
+            /**
+             * Country
+             * @description ISO 3166-1 alpha-2 country from Cloudflare, e.g. IN.
+             */
+            country?: string | null;
+            /**
+             * Region
+             * @description Region or state from Cloudflare.
+             */
+            region?: string | null;
+            /**
+             * City
+             * @description City from Cloudflare, when it has one.
+             */
+            city?: string | null;
         };
         /** ReferralProgramInfo */
         ReferralProgramInfo: {
@@ -16196,7 +16337,7 @@ export interface operations {
                      *         "access_token": "<access_token>",
                      *         "refresh_token": "<refresh_token>",
                      *         "token_type": "bearer",
-                     *         "expires_in": 1800
+                     *         "expires_in": 900
                      *       }
                      *     }
                      */
@@ -16242,7 +16383,7 @@ export interface operations {
                      *         "access_token": "<access_token>",
                      *         "refresh_token": "<refresh_token>",
                      *         "token_type": "bearer",
-                     *         "expires_in": 1800
+                     *         "expires_in": 900
                      *       }
                      *     }
                      */
@@ -18295,6 +18436,57 @@ export interface operations {
             };
         };
     };
+    edit_profile_api_v1_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Missing or invalid Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is inactive or suspended. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Empty name, unknown language code or nothing to change. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_my_profile_api_v1_users_me_profile_get: {
         parameters: {
             query?: never;
@@ -18385,6 +18577,111 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    upload_profile_photo_api_v1_profile_photo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_profile_photo_api_v1_profile_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Missing or invalid Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is inactive or suspended. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The photo is larger than allowed. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG, damaged, or too small or large in pixels. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Photo storage is not set up or not reachable; try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_profile_photo_api_v1_profile_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional response language. Supported values: en, ml, kn, hi, ta, te.
+                 * @example ml
+                 */
+                "Accept-Language"?: "en" | "ml" | "kn" | "hi" | "ta" | "te";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Missing or invalid Bearer access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is inactive or suspended. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -22532,8 +22829,8 @@ export interface operations {
                 date_from?: string | null;
                 /** @description Period end, exclusive (ISO 8601). */
                 date_to?: string | null;
-                /** @description Optional breakdown: batch, utm_source, utm_medium or utm_content. */
-                group_by?: ("batch" | "utm_source" | "utm_medium" | "utm_content") | null;
+                /** @description Optional breakdown: batch, utm_source, utm_medium, utm_content, or for link clicks only click_source, device, country or city (top 200). */
+                group_by?: ("batch" | "utm_source" | "utm_medium" | "utm_content" | "click_source" | "device" | "country" | "city") | null;
             };
             header?: {
                 /**

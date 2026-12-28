@@ -172,7 +172,7 @@
           "Authentication"
         ],
         "summary": "Refresh Access and Refresh Tokens",
-        "description": "Validates and revokes the supplied refresh token, then issues a replacement access and refresh token pair in one database transaction. Send the returned refresh token on the next refresh or logout request. This endpoint authenticates using the refresh-token body, not a Bearer access token.",
+        "description": "Validates and revokes the supplied refresh token, then issues a replacement access and refresh token pair in one database transaction. Send the returned refresh token on the next refresh or logout request. A refresh token already exchanged in the last REFRESH_TOKEN_REUSE_GRACE_SECONDS (default 60) is accepted again while its replacement is still live, so a client that lost the reply is not signed out. This endpoint authenticates using the refresh-token body, not a Bearer access token.",
         "operationId": "refresh_access_token_api_v1_auth_refresh_post",
         "parameters": [
           {
@@ -407,7 +407,7 @@
                     "access_token": "<access_token>",
                     "refresh_token": "<refresh_token>",
                     "token_type": "bearer",
-                    "expires_in": 1800
+                    "expires_in": 900
                   }
                 }
               }
@@ -468,7 +468,7 @@
                     "access_token": "<access_token>",
                     "refresh_token": "<refresh_token>",
                     "token_type": "bearer",
-                    "expires_in": 1800
+                    "expires_in": 900
                   }
                 }
               }
@@ -2733,6 +2733,537 @@
         }
       }
     },
+    "/api/v1/admin/popups": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "List App Popups",
+        "description": "Popups shown when the app opens, newest first, with their status (live, scheduled, ended or off) and how many users saw and tapped each. Requires popups.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_popups_api_v1_admin_popups_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number, from 1.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Popups per page, up to 100.",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Popups per page, up to 100."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPopupListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing popups.read."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Create an App Popup",
+        "description": "Creates a popup. It shows to its audience from starts_at (or now) until ends_at, at the chosen frequency, and its button opens the chosen app screen. Audited. Requires popups.write.\n\nAuthentication: Bearer access token required.",
+        "operationId": "create_popup_api_v1_admin_popups_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPopupWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPopupResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing popups.write."
+          },
+          "404": {
+            "description": "The popup or the chosen user does not exist."
+          },
+          "422": {
+            "description": "Invalid fields, for example a link that is not an app screen."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/popups/{popup_id}": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "App Popup Details",
+        "description": "One popup with its status and counts. Requires popups.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "get_popup_api_v1_admin_popups__popup_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "popup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the popup.",
+              "title": "Popup Id"
+            },
+            "description": "UUID of the popup."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPopupResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing popups.read."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Update an App Popup",
+        "description": "Replaces every field of a popup; send is_active false to turn it off. Users who already saw it keep their views, so a once popup does not show to them again. Audited. Requires popups.write.\n\nAuthentication: Bearer access token required.",
+        "operationId": "update_popup_api_v1_admin_popups__popup_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "popup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the popup.",
+              "title": "Popup Id"
+            },
+            "description": "UUID of the popup."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPopupWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPopupResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing popups.write."
+          },
+          "404": {
+            "description": "The popup or the chosen user does not exist."
+          },
+          "422": {
+            "description": "Invalid fields, for example a link that is not an app screen."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Delete an App Popup",
+        "description": "Deletes a popup and its view counts. Audited. Requires popups.write.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "delete_popup_api_v1_admin_popups__popup_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "popup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the popup.",
+              "title": "Popup Id"
+            },
+            "description": "UUID of the popup."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppPopupDeleteResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing popups.write."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/app-versions": {
+      "get": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "List App Update Policies",
+        "description": "The update policy of each platform (android, then ios): latest and minimum supported version and build, force update, whether updates are on, the store link and release notes. Requires app_updates.read.\n\nRequest body: none.\n\nAuthentication: Bearer access token required.",
+        "operationId": "list_policies_api_v1_admin_app_versions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppVersionPolicyListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing app_updates.read."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/app-versions/{platform}": {
+      "put": {
+        "tags": [
+          "Admin",
+          "Admin"
+        ],
+        "summary": "Save an App Update Policy",
+        "description": "Replaces one platform's update policy. Apps on that platform below the minimum supported version (or below the latest, with force update) must update; the API refuses their requests with 426 within 30 seconds. The store link must be the platform's store and is required while updates are on. Audited. Requires app_updates.write.\n\nAuthentication: Bearer access token required.",
+        "operationId": "save_policy_api_v1_admin_app_versions__platform__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios"
+              ],
+              "type": "string",
+              "description": "android or ios.",
+              "title": "Platform"
+            },
+            "description": "android or ios."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppVersionPolicyWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppVersionPolicyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing app_updates.write."
+          },
+          "422": {
+            "description": "Invalid fields, e.g. a minimum newer than the latest or a wrong store link."
+          },
+          "401": {
+            "description": "Missing, invalid, or expired Bearer access token."
+          }
+        }
+      }
+    },
     "/api/v1/hosts/me/presence/ws-ticket": {
       "post": {
         "tags": [
@@ -3030,6 +3561,70 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Edit My Profile",
+        "description": "Changes the name and/or spoken languages of the account identified by the Bearer access token; fields left out stay as they are. For a host, the name also becomes the host card's display name, and the languages show on the host card. Request body: `name` (1 to 40 characters) and/or `languages` (1 to 10 codes from GET /api/v1/languages).",
+        "operationId": "edit_profile_api_v1_profile_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer access token."
+          },
+          "403": {
+            "description": "Account is inactive or suspended."
+          },
+          "422": {
+            "description": "Empty name, unknown language code or nothing to change."
+          }
+        },
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
       }
     },
     "/api/v1/users/me/profile": {
@@ -3127,6 +3722,129 @@
           },
           "401": {
             "description": "Missing, invalid, or expired Bearer access token."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      }
+    },
+    "/api/v1/profile/photo": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Upload My Profile Photo",
+        "description": "Sets the profile photo of the account identified by the Bearer access token, and for a host the host card photo too. Request body: multipart form with one `photo` file, a JPEG of 64 to 4096 pixels per side, up to 2 MB. Metadata such as location is removed, the photo is stored in Cloudflare R2 under a new public URL, and the previous photo is deleted.",
+        "operationId": "upload_profile_photo_api_v1_profile_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_profile_photo_api_v1_profile_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer access token."
+          },
+          "403": {
+            "description": "Account is inactive or suspended."
+          },
+          "413": {
+            "description": "The photo is larger than allowed."
+          },
+          "422": {
+            "description": "Not a JPEG, damaged, or too small or large in pixels."
+          },
+          "503": {
+            "description": "Photo storage is not set up or not reachable; try again later."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Remove My Profile Photo",
+        "description": "Removes the profile photo of the account identified by the Bearer access token, and the host card photo when it is the same photo. A photo stored in R2 is deleted.\n\nRequest body: none.",
+        "operationId": "remove_profile_photo_api_v1_profile_photo_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer access token."
+          },
+          "403": {
+            "description": "Account is inactive or suspended."
           }
         },
         "security": [
@@ -3766,7 +4484,7 @@
           "Hosts"
         ],
         "summary": "List Currently Available Hosts",
-        "description": "Returns active host profiles whose current Redis presence is connected and accepting calls with no active reservation or call. PostgreSQL `hosts.is_active` provides profile activation, while Redis provides WebSocket presence, `accepting_calls`, and busy state. Missing, expired, offline, opted-out, away, and busy presence is excluded. The response remains a list; post-filter pagination totals are returned in `X-Total-Count`, `X-Total-Pages`, `X-Page`, `X-Limit`, `X-Has-Next`, and `X-Has-Previous` headers. Results are a point-in-time snapshot; GET does not reserve a host. Start Call performs a separate atomic Redis reservation and may return 409 if availability changed.\n\nRequest body: none.",
+        "description": "Returns active host profiles whose current Redis presence is connected and accepting calls with no active reservation or call. With `include_unavailable=true` every connected host is returned instead, each with `availability` (available, in_call, busy, away, not_accepting); available hosts come first and offline hosts are never listed. PostgreSQL `hosts.is_active` provides profile activation, while Redis provides WebSocket presence, `accepting_calls`, and busy state. By default, missing, expired, offline, opted-out, away, and busy presence is excluded. The response remains a list; post-filter pagination totals are returned in `X-Total-Count`, `X-Total-Pages`, `X-Page`, `X-Limit`, `X-Has-Next`, and `X-Has-Previous` headers. Results are a point-in-time snapshot; GET does not reserve a host. Start Call performs a separate atomic Redis reservation and may return 409 if availability changed.\n\nRequest body: none.",
         "operationId": "get_available_hosts_api_v1_hosts_available_get",
         "parameters": [
           {
@@ -3865,6 +4583,18 @@
             "description": "Number of matching profiles to skip."
           },
           {
+            "name": "include_unavailable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, also list connected hosts who are on a call, being rung, away or not taking calls, each with its `availability`. Offline hosts are never listed.",
+              "default": false,
+              "title": "Include Unavailable"
+            },
+            "description": "When true, also list connected hosts who are on a call, being rung, away or not taking calls, each with its `availability`. Offline hosts are never listed."
+          },
+          {
             "name": "Accept-Language",
             "in": "header",
             "required": false,
@@ -3932,6 +4662,12 @@
                 "description": "Whether an earlier page exists.",
                 "schema": {
                   "type": "boolean"
+                }
+              },
+              "X-Available-Count": {
+                "description": "How many of the listed hosts can be called right now.",
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -9132,7 +9868,7 @@
           "Admin Marketing Campaigns"
         ],
         "summary": "Campaign analytics",
-        "description": "Funnel, money and a daily series for the optional period, with an optional breakdown by batch, utm_source, utm_medium or utm_content. Clicks and first opens count when they happened; registrations and later activity are a cohort of users who registered in the period. Observed values come from recorded events and ledgers; estimated values are labelled and explained in definitions. At most 366 days. Requires a Bearer access token for an admin with marketing.read. Request body: none.",
+        "description": "Funnel, money and a daily series for the optional period, with an optional breakdown by batch, utm_source, utm_medium or utm_content, or of link clicks by click_source, device, country or city (approximate, from Cloudflare). Clicks and first opens count when they happened; registrations and later activity are a cohort of users who registered in the period. Observed values come from recorded events and ledgers; estimated values are labelled and explained in definitions. At most 366 days. Requires a Bearer access token for an admin with marketing.read. Request body: none.",
         "operationId": "get_analytics_api_v1_admin_marketing_campaigns__campaign_id__analytics_get",
         "security": [
           {
@@ -9201,7 +9937,11 @@
                     "batch",
                     "utm_source",
                     "utm_medium",
-                    "utm_content"
+                    "utm_content",
+                    "click_source",
+                    "device",
+                    "country",
+                    "city"
                   ],
                   "type": "string"
                 },
@@ -9209,10 +9949,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional breakdown: batch, utm_source, utm_medium or utm_content.",
+              "description": "Optional breakdown: batch, utm_source, utm_medium, utm_content, or for link clicks only click_source, device, country or city (top 200).",
               "title": "Group By"
             },
-            "description": "Optional breakdown: batch, utm_source, utm_medium or utm_content."
+            "description": "Optional breakdown: batch, utm_source, utm_medium, utm_content, or for link clicks only click_source, device, country or city (top 200)."
           },
           {
             "name": "Accept-Language",
@@ -9781,6 +10521,317 @@
           },
           "503": {
             "description": "Storage is temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/v1/popups/due": {
+      "get": {
+        "tags": [
+          "Popups"
+        ],
+        "summary": "Popups to Show Now",
+        "description": "Popups due for the authenticated user (Bearer access token) on this platform right now, the one to show first at the top. A popup is due while it is live, the user is in its audience, and its frequency allows it (once: never seen; daily: not seen in 24 hours; every_open: always). Call seen when one is shown.\n\nRequest body: none.",
+        "operationId": "due_api_v1_popups_due_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios"
+              ],
+              "type": "string",
+              "description": "This phone's platform: android or ios.",
+              "title": "Platform"
+            },
+            "description": "This phone's platform: android or ios."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuePopupsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/popups/{popup_id}/seen": {
+      "post": {
+        "tags": [
+          "Popups"
+        ],
+        "summary": "Mark a Popup Seen",
+        "description": "Records that the authenticated user (Bearer access token) saw the popup; a once popup then stops showing to them and a daily one waits 24 hours.\n\nRequest body: none.",
+        "operationId": "seen_api_v1_popups__popup_id__seen_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "popup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the popup.",
+              "title": "Popup Id"
+            },
+            "description": "UUID of the popup."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopupEventResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "404": {
+            "description": "Popup not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/popups/{popup_id}/tap": {
+      "post": {
+        "tags": [
+          "Popups"
+        ],
+        "summary": "Mark a Popup Tapped",
+        "description": "Records that the authenticated user (Bearer access token) tapped the popup's button.\n\nRequest body: none.",
+        "operationId": "tap_api_v1_popups__popup_id__tap_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "popup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID of the popup.",
+              "title": "Popup Id"
+            },
+            "description": "UUID of the popup."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopupEventResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "404": {
+            "description": "Popup not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/app/version": {
+      "get": {
+        "tags": [
+          "App Updates"
+        ],
+        "summary": "Check for an App Update",
+        "description": "Compares the installed version and build with this platform's update policy, which is set separately for android and ios in the admin panel. update_type is none, optional (the user may skip it) or required (the app must update before it can be used; the API refuses other requests from it with 426). No sign-in needed, so it works on the splash screen.\n\nRequest body: none.",
+        "operationId": "check_version_api_v1_app_version_get",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "android",
+                "ios"
+              ],
+              "type": "string",
+              "description": "This phone's platform: android or ios.",
+              "title": "Platform"
+            },
+            "description": "This phone's platform: android or ios."
+          },
+          {
+            "name": "current_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^\\d{1,4}(\\.\\d{1,4}){0,3}$",
+              "description": "Installed version, e.g. 1.0.0.",
+              "title": "Current Version"
+            },
+            "description": "Installed version, e.g. 1.0.0."
+          },
+          {
+            "name": "current_build_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000000,
+              "minimum": 0,
+              "description": "Installed build number, e.g. 97.",
+              "title": "Current Build Number"
+            },
+            "description": "Installed build number, e.g. 97."
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Optional response language. Supported values: en, ml, kn, hi, ta, te.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ml",
+                "kn",
+                "hi",
+                "ta",
+                "te"
+              ]
+            },
+            "example": "ml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppVersionStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown platform, or a version or build that isn't a number."
           }
         }
       }
@@ -11356,7 +12407,7 @@
           "Referrals"
         ],
         "summary": "Record a referral link click (Worker only)",
-        "description": "Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Campaign clicks also store the link's UTM tags, its print batch (utm_content) and a hash of the Worker's visitor key. Request body: referral_code and optional utm_source, utm_medium, utm_campaign, utm_content, visitor_key.",
+        "description": "Called by the Cloudflare referral-link Worker when someone opens /go/ref/<code>. Authenticated with the X-Referral-Worker-Secret header, not a user token. Counts a click only; installs are counted when a referred account registers. Unknown codes are acknowledged but not recorded. Campaign clicks also store the link's UTM tags, its print batch (utm_content) and a hash of the Worker's visitor key. Every click also stores the Worker's source, device and approximate location (country, region, city from Cloudflare); malformed values are dropped, not rejected. Request body: referral_code and optional utm_source, utm_medium, utm_campaign, utm_content, visitor_key, click_source, referrer_host, device, country, region, city.",
         "operationId": "link_opened_api_v1_referrals_link_opened_post",
         "parameters": [
           {
@@ -22864,6 +23915,1060 @@
         ],
         "title": "AnalyticsObserved"
       },
+      "AppPopupDeleteResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Popup deleted"
+          }
+        },
+        "type": "object",
+        "title": "AppPopupDeleteResponse",
+        "examples": [
+          {
+            "message": "Popup deleted",
+            "success": true
+          }
+        ]
+      },
+      "AppPopupItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "style": {
+            "type": "string",
+            "title": "Style"
+          },
+          "kicker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kicker"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "button_label": {
+            "type": "string",
+            "title": "Button Label"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "show_countdown": {
+            "type": "boolean",
+            "title": "Show Countdown"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "target_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target User Id"
+          },
+          "frequency": {
+            "type": "string",
+            "title": "Frequency"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "live, scheduled, ended or off."
+          },
+          "seen_users": {
+            "type": "integer",
+            "title": "Seen Users",
+            "description": "Users who saw it at least once.",
+            "default": 0
+          },
+          "tapped_users": {
+            "type": "integer",
+            "title": "Tapped Users",
+            "description": "Users who tapped its button at least once.",
+            "default": 0
+          },
+          "created_by_admin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Admin Id"
+          },
+          "created_by_admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Admin Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "style",
+          "kicker",
+          "title",
+          "message",
+          "highlight",
+          "image_url",
+          "button_label",
+          "link",
+          "show_countdown",
+          "audience",
+          "platform",
+          "target_user_id",
+          "frequency",
+          "priority",
+          "starts_at",
+          "ends_at",
+          "is_active",
+          "status",
+          "created_by_admin_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AppPopupItem"
+      },
+      "AppPopupListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Popups retrieved"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppPopupPage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AppPopupListResponse",
+        "examples": [
+          {
+            "data": {
+              "items": [
+                {
+                  "audience": "callers",
+                  "button_label": "Buy now",
+                  "created_at": "2026-12-25T10:00:00Z",
+                  "created_by_admin_id": "99999999-9999-4999-8999-999999999999",
+                  "created_by_admin_name": "Asha (Admin)",
+                  "ends_at": "2026-12-28T18:30:00Z",
+                  "frequency": "daily",
+                  "highlight": "1,200 coins",
+                  "id": "88888888-8888-4888-8888-888888888888",
+                  "is_active": true,
+                  "kicker": "Limited offer",
+                  "link": "/coins",
+                  "message": "Extra coins on every pack until Sunday night.",
+                  "platform": "all",
+                  "priority": 10,
+                  "seen_users": 840,
+                  "show_countdown": true,
+                  "starts_at": "2026-12-26T00:00:00Z",
+                  "status": "live",
+                  "style": "offer",
+                  "tapped_users": 112,
+                  "title": "Weekend coin deal",
+                  "updated_at": "2026-12-25T10:00:00Z"
+                }
+              ],
+              "limit": 20,
+              "page": 1,
+              "total": 1,
+              "total_pages": 1
+            },
+            "message": "Popups retrieved",
+            "success": true
+          }
+        ]
+      },
+      "AppPopupPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppPopupItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total",
+          "total_pages"
+        ],
+        "title": "AppPopupPage"
+      },
+      "AppPopupResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Popup saved"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppPopupItem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AppPopupResponse",
+        "examples": [
+          {
+            "data": {
+              "audience": "callers",
+              "button_label": "Buy now",
+              "created_at": "2026-12-25T10:00:00Z",
+              "created_by_admin_id": "99999999-9999-4999-8999-999999999999",
+              "created_by_admin_name": "Asha (Admin)",
+              "ends_at": "2026-12-28T18:30:00Z",
+              "frequency": "daily",
+              "highlight": "1,200 coins",
+              "id": "88888888-8888-4888-8888-888888888888",
+              "is_active": true,
+              "kicker": "Limited offer",
+              "link": "/coins",
+              "message": "Extra coins on every pack until Sunday night.",
+              "platform": "all",
+              "priority": 10,
+              "seen_users": 840,
+              "show_countdown": true,
+              "starts_at": "2026-12-26T00:00:00Z",
+              "status": "live",
+              "style": "offer",
+              "tapped_users": 112,
+              "title": "Weekend coin deal",
+              "updated_at": "2026-12-25T10:00:00Z"
+            },
+            "message": "Popup saved",
+            "success": true
+          }
+        ]
+      },
+      "AppPopupWrite": {
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "alert"
+            ],
+            "title": "Style",
+            "description": "offer: gold coin card with a highlight line. alert: a plain notice.",
+            "default": "alert"
+          },
+          "kicker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kicker",
+            "description": "Small line above the title, e.g. Limited offer."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Main line, up to 60 characters."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Text under the title, up to 240 characters."
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight",
+            "description": "Large line on the card, e.g. 1,200 coins."
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "Optional https image shown at the top."
+          },
+          "button_label": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Button Label",
+            "description": "Button text, e.g. Buy now."
+          },
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "description": "App screen the button opens, e.g. /coins or /hosts/{host_id}."
+          },
+          "show_countdown": {
+            "type": "boolean",
+            "title": "Show Countdown",
+            "description": "Show the time left until ends_at. Needs ends_at.",
+            "default": false
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "hosts",
+              "callers",
+              "user"
+            ],
+            "title": "Audience",
+            "description": "everyone, hosts, callers, or user (one user, given in user_id)."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "all",
+              "android",
+              "ios"
+            ],
+            "title": "Platform",
+            "description": "Only phones of this platform: all, android or ios.",
+            "default": "all"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "The user who sees it when audience is user."
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "every_open"
+            ],
+            "title": "Frequency",
+            "description": "once: each user sees it one time. daily: at most once every 24 hours. every_open: each time the app opens.",
+            "default": "once"
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Priority",
+            "description": "Higher shows first when several popups are due.",
+            "default": 0
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "When it starts showing; empty means now."
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "When it stops showing; empty means until turned off."
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Turned on. Off hides it without deleting it.",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "button_label",
+          "link",
+          "audience"
+        ],
+        "title": "AppPopupWrite",
+        "description": "Everything an admin sets on a popup; used to create and to replace one.",
+        "examples": [
+          {
+            "audience": "callers",
+            "button_label": "Buy now",
+            "ends_at": "2026-12-28T18:30:00Z",
+            "frequency": "daily",
+            "highlight": "1,200 coins",
+            "is_active": true,
+            "kicker": "Limited offer",
+            "link": "/coins",
+            "message": "Extra coins on every pack until Sunday night.",
+            "platform": "all",
+            "priority": 10,
+            "show_countdown": true,
+            "starts_at": "2026-12-26T00:00:00Z",
+            "style": "offer",
+            "title": "Weekend coin deal"
+          }
+        ]
+      },
+      "AppVersionPolicyItem": {
+        "properties": {
+          "latest_version": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Latest Version",
+            "description": "Newest version in the store, e.g. 1.0.1."
+          },
+          "latest_build": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Latest Build",
+            "description": "Build number of the newest version, e.g. 98."
+          },
+          "min_supported_version": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Min Supported Version",
+            "description": "Oldest version still allowed, e.g. 1.0.0."
+          },
+          "min_supported_build": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Min Supported Build",
+            "description": "Build number of the oldest allowed version."
+          },
+          "force_update": {
+            "type": "boolean",
+            "title": "Force Update",
+            "description": "Every version below the latest must update, not only those below the minimum.",
+            "default": false
+          },
+          "update_enabled": {
+            "type": "boolean",
+            "title": "Update Enabled",
+            "description": "Off: the app never asks to update and the API refuses no one.",
+            "default": false
+          },
+          "store_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Url",
+            "description": "Store listing the Update button opens: play.google.com for android, apps.apple.com for ios. Required while updates are on."
+          },
+          "release_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Title",
+            "description": "Optional heading for what's new."
+          },
+          "release_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Notes",
+            "description": "Optional list of what's new."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ],
+            "title": "Platform"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_by_admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Admin Name",
+            "description": "Admin who last saved it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latest_version",
+          "latest_build",
+          "min_supported_version",
+          "min_supported_build",
+          "platform",
+          "updated_at"
+        ],
+        "title": "AppVersionPolicyItem",
+        "examples": [
+          {
+            "force_update": false,
+            "latest_build": 98,
+            "latest_version": "1.0.1",
+            "min_supported_build": 90,
+            "min_supported_version": "1.0.0",
+            "platform": "android",
+            "release_notes": "Clearer audio and faster call connect.",
+            "release_title": "Smoother calls",
+            "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+            "update_enabled": true,
+            "updated_at": "2026-12-26T10:30:00Z",
+            "updated_by_admin_name": "Ops"
+          }
+        ]
+      },
+      "AppVersionPolicyListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AppVersionPolicyItem"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "AppVersionPolicyListResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "force_update": false,
+                "latest_build": 98,
+                "latest_version": "1.0.1",
+                "min_supported_build": 90,
+                "min_supported_version": "1.0.0",
+                "platform": "android",
+                "release_notes": "Clearer audio and faster call connect.",
+                "release_title": "Smoother calls",
+                "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+                "update_enabled": true,
+                "updated_at": "2026-12-26T10:30:00Z",
+                "updated_by_admin_name": "Ops"
+              }
+            ],
+            "message": "Update policies retrieved",
+            "success": true
+          }
+        ]
+      },
+      "AppVersionPolicyResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppVersionPolicyItem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "AppVersionPolicyResponse",
+        "examples": [
+          {
+            "data": {
+              "force_update": false,
+              "latest_build": 98,
+              "latest_version": "1.0.1",
+              "min_supported_build": 90,
+              "min_supported_version": "1.0.0",
+              "platform": "android",
+              "release_notes": "Clearer audio and faster call connect.",
+              "release_title": "Smoother calls",
+              "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+              "update_enabled": true,
+              "updated_at": "2026-12-26T10:30:00Z",
+              "updated_by_admin_name": "Ops"
+            },
+            "message": "Update policy saved",
+            "success": true
+          }
+        ]
+      },
+      "AppVersionPolicyWrite": {
+        "properties": {
+          "latest_version": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Latest Version",
+            "description": "Newest version in the store, e.g. 1.0.1."
+          },
+          "latest_build": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Latest Build",
+            "description": "Build number of the newest version, e.g. 98."
+          },
+          "min_supported_version": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Min Supported Version",
+            "description": "Oldest version still allowed, e.g. 1.0.0."
+          },
+          "min_supported_build": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Min Supported Build",
+            "description": "Build number of the oldest allowed version."
+          },
+          "force_update": {
+            "type": "boolean",
+            "title": "Force Update",
+            "description": "Every version below the latest must update, not only those below the minimum.",
+            "default": false
+          },
+          "update_enabled": {
+            "type": "boolean",
+            "title": "Update Enabled",
+            "description": "Off: the app never asks to update and the API refuses no one.",
+            "default": false
+          },
+          "store_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Url",
+            "description": "Store listing the Update button opens: play.google.com for android, apps.apple.com for ios. Required while updates are on."
+          },
+          "release_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Title",
+            "description": "Optional heading for what's new."
+          },
+          "release_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Notes",
+            "description": "Optional list of what's new."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latest_version",
+          "latest_build",
+          "min_supported_version",
+          "min_supported_build"
+        ],
+        "title": "AppVersionPolicyWrite",
+        "description": "Everything an admin sets for one platform; replaces the stored settings.",
+        "examples": [
+          {
+            "force_update": false,
+            "latest_build": 98,
+            "latest_version": "1.0.1",
+            "min_supported_build": 90,
+            "min_supported_version": "1.0.0",
+            "release_notes": "Clearer audio and faster call connect.",
+            "release_title": "Smoother calls",
+            "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+            "update_enabled": true
+          }
+        ]
+      },
+      "AppVersionStatus": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ],
+            "title": "Platform"
+          },
+          "update_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "optional",
+              "required"
+            ],
+            "title": "Update Type",
+            "description": "none, optional (may skip) or required (must update to continue)."
+          },
+          "update_available": {
+            "type": "boolean",
+            "title": "Update Available"
+          },
+          "update_required": {
+            "type": "boolean",
+            "title": "Update Required"
+          },
+          "latest_version": {
+            "type": "string",
+            "title": "Latest Version"
+          },
+          "latest_build": {
+            "type": "integer",
+            "title": "Latest Build"
+          },
+          "min_supported_version": {
+            "type": "string",
+            "title": "Min Supported Version"
+          },
+          "min_supported_build": {
+            "type": "integer",
+            "title": "Min Supported Build"
+          },
+          "store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Url"
+          },
+          "release_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Title"
+          },
+          "release_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "update_type",
+          "update_available",
+          "update_required",
+          "latest_version",
+          "latest_build",
+          "min_supported_version",
+          "min_supported_build",
+          "store_url",
+          "release_title",
+          "release_notes"
+        ],
+        "title": "AppVersionStatus",
+        "description": "What the app should do about updating, for the version it sent.",
+        "examples": [
+          {
+            "latest_build": 98,
+            "latest_version": "1.0.1",
+            "min_supported_build": 90,
+            "min_supported_version": "1.0.0",
+            "platform": "android",
+            "release_notes": "Clearer audio and faster call connect.",
+            "release_title": "Smoother calls",
+            "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+            "update_available": true,
+            "update_required": false,
+            "update_type": "optional"
+          }
+        ]
+      },
+      "AppVersionStatusResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppVersionStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "AppVersionStatusResponse",
+        "examples": [
+          {
+            "data": {
+              "latest_build": 98,
+              "latest_version": "1.0.1",
+              "min_supported_build": 90,
+              "min_supported_version": "1.0.0",
+              "platform": "android",
+              "release_notes": "Clearer audio and faster call connect.",
+              "release_title": "Smoother calls",
+              "store_url": "https://play.google.com/store/apps/details?id=io.bignext.emotalker",
+              "update_available": true,
+              "update_required": false,
+              "update_type": "optional"
+            },
+            "message": "Update status",
+            "success": true
+          }
+        ]
+      },
       "AuditEntry": {
         "properties": {
           "id": {
@@ -23042,9 +25147,30 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Languages the host speaks, by English name (e.g. Malayalam), in their own order."
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "in_call",
+              "busy",
+              "away",
+              "not_accepting"
+            ],
+            "title": "Availability",
+            "description": "What a caller would face right now: `available` (can be called), `in_call` (on another call), `busy` (another caller is ringing them), `away` (connected but stepped away) or `not_accepting` (connected but calls turned off). Only `available` hosts can be called.",
+            "default": "available"
+          },
           "presence": {
             "$ref": "#/components/schemas/HostPresenceData",
-            "description": "Current verified Redis-backed host presence."
+            "description": "Current verified Redis-backed host presence. `current_call_id` is never shown here."
           }
         },
         "type": "object",
@@ -23064,6 +25190,7 @@
           {
             "audio_coins_per_minute": 10,
             "audio_enabled": true,
+            "availability": "available",
             "display_name": "Rahul",
             "id": "11111111-1111-4111-8111-111111111111",
             "is_active": true,
@@ -24291,6 +26418,21 @@
             "quantity_distributed": 6000
           }
         ]
+      },
+      "Body_upload_profile_photo_api_v1_profile_photo_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "The new profile photo, a JPEG."
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_upload_profile_photo_api_v1_profile_photo_post"
       },
       "BonusAnalyticsData": {
         "properties": {
@@ -26732,6 +28874,78 @@
             ],
             "title": "Utm Content"
           },
+          "click_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Click Source",
+            "description": "Link clicks: where the visitor came from."
+          },
+          "referrer_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Host",
+            "description": "Link clicks: referring website host, if any."
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device",
+            "description": "Link clicks: android, ios, desktop or other."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "Link clicks: ISO country code (approximate)."
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region",
+            "description": "Link clicks: region or state (approximate)."
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City",
+            "description": "Link clicks: city (approximate), when known."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -26789,10 +29003,15 @@
             "items": [
               {
                 "batch_id": "55555555-5555-4555-8555-555555555555",
+                "city": "Chennai",
+                "click_source": "direct",
+                "country": "IN",
                 "created_at": "2026-12-20T11:00:00Z",
+                "device": "android",
                 "event_type": "link_opened",
                 "id": "77777777-7777-4777-8777-777777777777",
                 "referral_code": "TEACUP7K3Q",
+                "region": "Tamil Nadu",
                 "utm_campaign": "tea-cup-chennai",
                 "utm_content": "chennai-batch-1",
                 "utm_medium": "qr",
@@ -28033,6 +30252,157 @@
               "page": 1,
               "total": 1
             },
+            "success": true
+          }
+        ]
+      },
+      "DuePopup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "style": {
+            "type": "string",
+            "title": "Style",
+            "description": "offer or alert."
+          },
+          "kicker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kicker"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "button_label": {
+            "type": "string",
+            "title": "Button Label"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "description": "App screen the button opens."
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "Shown as a countdown when show_countdown is true."
+          },
+          "show_countdown": {
+            "type": "boolean",
+            "title": "Show Countdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "style",
+          "kicker",
+          "title",
+          "message",
+          "highlight",
+          "image_url",
+          "button_label",
+          "link",
+          "ends_at",
+          "show_countdown"
+        ],
+        "title": "DuePopup",
+        "description": "What the app shows; no audience or statistics."
+      },
+      "DuePopupsResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Popups retrieved"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DuePopup"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "Popups due for this user now, the one to show first at the top."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "DuePopupsResponse",
+        "examples": [
+          {
+            "data": [
+              {
+                "button_label": "Buy now",
+                "ends_at": "2026-12-28T18:30:00Z",
+                "highlight": "1,200 coins",
+                "id": "88888888-8888-4888-8888-888888888888",
+                "kicker": "Limited offer",
+                "link": "/coins",
+                "message": "Extra coins on every pack until Sunday night.",
+                "show_countdown": true,
+                "style": "offer",
+                "title": "Weekend coin deal"
+              }
+            ],
+            "message": "Popups retrieved",
             "success": true
           }
         ]
@@ -29479,6 +31849,14 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Languages the host speaks, by English name (e.g. Malayalam), in their own order."
           }
         },
         "type": "object",
@@ -34533,6 +36911,28 @@
           }
         ]
       },
+      "PopupEventResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Recorded"
+          }
+        },
+        "type": "object",
+        "title": "PopupEventResponse",
+        "examples": [
+          {
+            "message": "Recorded",
+            "success": true
+          }
+        ]
+      },
       "PricingData": {
         "properties": {
           "currency": {
@@ -34757,6 +37157,54 @@
             },
             "message": "Profile retrieved successfully",
             "success": true
+          }
+        ]
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Name shown to others, including on the host card. 1 to 40 characters."
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages",
+            "description": "Codes of the languages the user speaks, from GET /api/v1/languages, e.g. [\"ml\", \"en\"]."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileUpdate",
+        "description": "What the app's Edit Profile screen changes. Send only what changed.",
+        "examples": [
+          {
+            "languages": [
+              "ml",
+              "en"
+            ],
+            "name": "Anjali Menon"
           }
         ]
       },
@@ -36322,6 +38770,84 @@
             ],
             "title": "Visitor Key",
             "description": "Opaque per-visitor key computed by the Worker (a hash, never a raw IP). Hashed again before storage."
+          },
+          "click_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Click Source",
+            "description": "Where the visitor came from, worked out by the Worker from the in-app browser or referring page: instagram, facebook, whatsapp, telegram, x, linkedin, snapchat, youtube, google, email, other_app, other_website, direct. Unknown values are ignored."
+          },
+          "referrer_host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer Host",
+            "description": "Host name of the referring website (no path), if any."
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device",
+            "description": "android, ios, desktop or other. Unknown values are ignored."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO 3166-1 alpha-2 country from Cloudflare, e.g. IN."
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region",
+            "description": "Region or state from Cloudflare."
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City",
+            "description": "City from Cloudflare, when it has one."
           }
         },
         "additionalProperties": false,
@@ -36335,7 +38861,12 @@
             "referral_code": "A1B2C3D4E5"
           },
           {
+            "city": "Chennai",
+            "click_source": "instagram",
+            "country": "IN",
+            "device": "android",
             "referral_code": "TEACUP2027",
+            "region": "Tamil Nadu",
             "utm_campaign": "tea-cup",
             "utm_content": "chennai-batch-1",
             "utm_medium": "offline",
@@ -39831,6 +42362,14 @@
     {
       "name": "Devices",
       "description": "Push tokens that let calls ring a phone while the app is closed."
+    },
+    {
+      "name": "Popups",
+      "description": "Offers and alerts the app shows when it opens, set in the admin panel."
+    },
+    {
+      "name": "App Updates",
+      "description": "Whether the installed app should update, from per-platform policies set in the admin panel. Apps send X-App-Platform, X-App-Version and X-App-Build; versions below the supported minimum get 426 Upgrade Required on other endpoints."
     },
     {
       "name": "Host Earnings",
