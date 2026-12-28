@@ -144,6 +144,14 @@ describe('Marketing campaigns', () => {
     expect(screen.getByText('Coins given')).toBeInTheDocument();
   });
 
+  it('shows where each click came from on the activity tab', async () => {
+    signInAs('finance');
+    renderApp(`/campaigns/${tea().id}?tab=activity`);
+    expect((await screen.findAllByText(/Instagram · .*India/, {}, { timeout: 3000 })).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Other website \(teablog\.in\)/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Dubai, United Arab Emirates/).length).toBeGreaterThan(0);
+  });
+
   it('lists only this campaign’s referrals on its referrals tab', async () => {
     signInAs('super_admin');
     renderApp(`/campaigns/${tea().id}?tab=referrals`);
